@@ -35,7 +35,7 @@ func (s *Server) factoryReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.Password)) != nil {
-		writeError(w, http.StatusUnauthorized, errors.New("管理员密码不正确"))
+		writeError(w, http.StatusBadRequest, errors.New("管理员密码不正确"))
 		return
 	}
 
