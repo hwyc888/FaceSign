@@ -14,6 +14,7 @@ func TestFrontendModulesAreEmbedded(t *testing.T) {
 		"assets/js/seating.js",
 		"assets/js/recognition.js",
 		"assets/js/settings.js",
+		"assets/js/factory_reset.js",
 		"assets/js/debug.js",
 		"assets/js/enrollment.js",
 		"assets/js/classes.js",
@@ -1913,6 +1914,57 @@ func TestFirstEnrollmentOffersImmediateMultiAngleCapture(t *testing.T) {
 	} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("first enrollment angle prompt flow missing %q", want)
+		}
+	}
+}
+
+
+func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *testing.T) {
+	indexData, err := assets.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(indexData)
+	for _, want := range []string{
+		`data-primary-admin-only`,
+		`id="openFactoryReset"`,
+		`id="factoryResetModal"`,
+		`id="factoryResetPassword"`,
+		`id="factoryResetPhrase"`,
+		`id="confirmFactoryReset"`,
+		"清空本系统保存的学校业务数据和全部账号",
+		"模型文件",
+		"HTTPS 证书",
+		`/js/factory_reset.js`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("factory reset UI missing %q", want)
+		}
+	}
+
+	authData, err := assets.ReadFile("assets/js/auth.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	authScript := string(authData)
+	if !strings.Contains(authScript, `$$('[data-primary-admin-only]')`) ||
+		!strings.Contains(authScript, "currentUser.is_primary_admin") {
+		t.Fatal("factory reset controls must be restricted to the primary administrator")
+	}
+
+	resetData, err := assets.ReadFile("assets/js/factory_reset.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resetScript := string(resetData)
+	for _, want := range []string{
+		"currentUser.is_primary_admin",
+		"恢复出厂设置",
+		"api('/api/factory-reset'",
+		"window.location.reload()",
+	} {
+		if !strings.Contains(resetScript, want) {
+			t.Fatalf("factory reset confirmation flow missing %q", want)
 		}
 	}
 }
