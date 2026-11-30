@@ -60,6 +60,63 @@ func TestStudentMultipleFaceSamplesAndAttendanceFlow(t *testing.T) {
 	}
 }
 
+func TestAttendanceRecordsAreIsolatedByAccount(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "attendance-accounts.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	accountOne, err := s.CreateInitialAdmin(ctx, "account-one", "hash-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accountTwo, err := s.CreateUser(ctx, "account-two", "hash-two", User{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	student, err := s.CreateStudent(ctx, "ACCOUNT-001", "隔离测试学生", "测试班")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 30, 8, 0, 0, 0, time.Local)
+
+	one, created, err := s.MarkAttendanceForUser(ctx, accountOne.ID, student, .91, now)
+	if err != nil || !created {
+		t.Fatalf("account one first attendance created=%v err=%v", created, err)
+	}
+	two, created, err := s.MarkAttendanceForUser(ctx, accountTwo.ID, student, .92, now.Add(time.Minute))
+	if err != nil || !created {
+		t.Fatalf("account two should have its own daily record created=%v err=%v", created, err)
+	}
+	if one.ID == two.ID {
+		t.Fatalf("different accounts unexpectedly shared attendance id %d", one.ID)
+	}
+
+	oneUpdated, created, err := s.MarkAttendanceForUser(ctx, accountOne.ID, student, .94, now.Add(2*time.Minute))
+	if err != nil || created || oneUpdated.RecognitionCount != 2 {
+		t.Fatalf("account one repeat should update only its own record: %#v created=%v err=%v", oneUpdated, created, err)
+	}
+	oneRecords, err := s.ListAttendanceForUser(ctx, accountOne.ID, "2026-11-30")
+	if err != nil || len(oneRecords) != 1 || oneRecords[0].ID != one.ID || oneRecords[0].RecognitionCount != 2 {
+		t.Fatalf("account one attendance list leaked or lost records: %#v err=%v", oneRecords, err)
+	}
+	twoRecords, err := s.ListAttendanceForUser(ctx, accountTwo.ID, "2026-11-30")
+	if err != nil || len(twoRecords) != 1 || twoRecords[0].ID != two.ID || twoRecords[0].RecognitionCount != 1 {
+		t.Fatalf("account two attendance list leaked or lost records: %#v err=%v", twoRecords, err)
+	}
+	allRecords, err := s.ListAttendance(ctx, "2026-11-30")
+	if err != nil || len(allRecords) != 2 {
+		t.Fatalf("global seat-board compatibility query should see both account rows: %#v err=%v", allRecords, err)
+	}
+
+	board, err := s.AttendanceSeatBoardAt(ctx, student.ClassName, "2026-11-30", now.Add(3*time.Minute))
+	if err != nil || board.Total != 1 || board.Signed != 1 || len(board.Students) != 1 || board.Students[0].RecognitionCount != 3 {
+		t.Fatalf("seat board should aggregate account-owned records without duplicating students: %#v err=%v", board, err)
+	}
+}
+
 func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy-attendance.db")
 	db, err := sql.Open("sqlite", path)
