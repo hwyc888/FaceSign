@@ -116,6 +116,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/health", s.health)
 	mux.HandleFunc("/api/version", s.versionInfo)
 	mux.HandleFunc("/api/settings", s.settings)
+	mux.HandleFunc("/api/factory-reset", s.factoryReset)
 	mux.HandleFunc("/api/debug/thresholds", s.recognitionDebugThresholds)
 	mux.HandleFunc("/api/debug/thresholds/reset", s.resetRecognitionDebugThresholds)
 	mux.HandleFunc("/api/students", s.students)
