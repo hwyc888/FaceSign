@@ -448,6 +448,19 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
 .enroll-video-wrap .network-camera-view{object-fit:contain}
 .camera-active-name{font-size:12px;color:#667085;padding:7px 10px;border-radius:999px;background:#f2f4f7;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .settings-secondary-card{margin-top:20px}
+.factory-reset-card{border-color:#efc6c2}
+.factory-reset-card h2{color:#8f1d18}
+.factory-reset-warning{color:#b42318;background:#fff1f0;border-color:#f2c5c1}
+.factory-reset-details{display:grid;gap:10px;margin-top:6px;line-height:1.65}
+.factory-reset-details p{margin:0}
+.factory-reset-details p:first-child{color:#8f1d18}
+.factory-reset-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.factory-reset-modal{width:min(560px,100%)}
+.factory-reset-modal .modal-head p{line-height:1.65}
+.factory-reset-field{display:grid;gap:7px;margin-top:14px;color:#344054;font-size:13px;font-weight:650}
+.factory-reset-field input{width:100%;min-width:0}
+.factory-reset-error{margin:12px 0 0;color:#b42318;font-size:13px}
+
 .camera-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;margin-top:18px;padding:16px;border:1px solid #e3e8f0;border-radius:13px;background:#fbfcfe}
 .camera-form-title{grid-column:1/-1;font-weight:800;font-size:15px;color:#344054}
 .camera-form label{display:grid;gap:6px;color:#475467;font-size:13px;min-width:0}
@@ -1004,6 +1017,13 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
 .face-compare-camera-modal .face-compare-camera-wrap video{width:100%;max-height:min(62vh,520px);object-fit:contain}
 .face-compare-camera-modal-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
 .face-compare-camera-modal-actions span{font-size:12px;color:#8290a4}
+
+@media(max-width:600px){
+  .factory-reset-actions{display:grid}
+  .factory-reset-actions button{width:100%}
+  .factory-reset-modal .modal-actions{display:grid;grid-template-columns:1fr}
+  .factory-reset-modal .modal-actions button{width:100%}
+}
 @media(max-width:600px){.face-compare-camera-modal{padding:10px}.face-compare-camera-dialog{width:100%;padding:14px}.face-compare-camera-modal-actions{align-items:stretch;flex-direction:column-reverse}.face-compare-camera-modal-actions button{width:100%}}
 
 /* Responsive account management and attendance filters. */
