@@ -32,6 +32,55 @@ func makeTestSnapshot(t *testing.T) []byte {
 	return data.Bytes()
 }
 
+func TestAttendanceSnapshotCannotBeReadAcrossAccounts(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "snapshot-account-scope.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	owner, err := st.CreateInitialAdmin(ctx, "snapshot-owner", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	student, err := st.CreateStudent(ctx, "SNAPSHOT-OWNER-001", "账户截图隔离", "测试班")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, _, err := st.MarkAttendanceForUser(ctx, owner.ID, student, .92, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := st.SaveAttendanceSnapshot(ctx, record.ID, makeTestSnapshot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := &Server{store: st}
+	otherAdmin := store.User{ID: owner.ID + 100, IsAdmin: true}
+	otherTimeline := httptest.NewRequest(http.MethodGet, "/api/attendance/"+strconv.FormatInt(record.ID, 10)+"/snapshots", nil)
+	otherTimelineRec := httptest.NewRecorder()
+	s.attendanceSnapshot(otherTimelineRec, requestAsUser(otherTimeline, otherAdmin))
+	if otherTimelineRec.Code != http.StatusOK || strings.TrimSpace(otherTimelineRec.Body.String()) != "[]" {
+		t.Fatalf("another administrator must receive an empty snapshot timeline: status=%d body=%s", otherTimelineRec.Code, otherTimelineRec.Body.String())
+	}
+
+	otherImage := httptest.NewRequest(http.MethodGet, "/api/attendance/snapshots/"+strconv.FormatInt(snapshot.ID, 10), nil)
+	otherImageRec := httptest.NewRecorder()
+	s.attendanceSnapshot(otherImageRec, requestAsUser(otherImage, otherAdmin))
+	if otherImageRec.Code != http.StatusNotFound {
+		t.Fatalf("another administrator must not read this account's snapshot: status=%d body=%s", otherImageRec.Code, otherImageRec.Body.String())
+	}
+
+	ownerTimeline := httptest.NewRequest(http.MethodGet, "/api/attendance/"+strconv.FormatInt(record.ID, 10)+"/snapshots", nil)
+	ownerTimelineRec := httptest.NewRecorder()
+	s.attendanceSnapshot(ownerTimelineRec, requestAsUser(ownerTimeline, owner))
+	if ownerTimelineRec.Code != http.StatusOK || !strings.Contains(ownerTimelineRec.Body.String(), strconv.FormatInt(snapshot.ID, 10)) {
+		t.Fatalf("record owner should read its snapshot timeline: status=%d body=%s", ownerTimelineRec.Code, ownerTimelineRec.Body.String())
+	}
+}
+
 func TestAttendanceSnapshotTimelineAndCacheCleanupAreAdminOnly(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(filepath.Join(t.TempDir(), "snapshot-api.db"))
