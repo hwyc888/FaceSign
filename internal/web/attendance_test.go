@@ -55,6 +55,58 @@ func TestDarkLowModelScoresDoNotWriteAttendance(t *testing.T) {
 	}
 }
 
+func TestAttendanceHistoryOnlyReturnsRecordsForLoggedInAccount(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "account-scoped-attendance.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	accountOne, err := st.CreateInitialAdmin(ctx, "attendance-account-one", "hash-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accountTwo, err := st.CreateUser(ctx, "attendance-account-two", "hash-two", store.User{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	student, err := st.CreateStudent(ctx, "ACCOUNT-HISTORY-001", "账户隔离学生", "测试班")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 30, 8, 0, 0, 0, time.Local)
+	if _, _, err := st.MarkAttendanceForUser(ctx, accountOne.ID, student, .91, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.MarkAttendanceForUser(ctx, accountTwo.ID, student, .92, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &Server{store: st}
+	load := func(user store.User) []store.Attendance {
+		req := httptest.NewRequest(http.MethodGet, "/api/attendance?day=2026-11-30", nil)
+		rec := httptest.NewRecorder()
+		s.attendance(rec, requestAsUser(req, user))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("account %s attendance status=%d body=%s", user.Username, rec.Code, rec.Body.String())
+		}
+		var records []store.Attendance
+		if err := json.Unmarshal(rec.Body.Bytes(), &records); err != nil {
+			t.Fatal(err)
+		}
+		return records
+	}
+	oneRecords := load(accountOne)
+	twoRecords := load(accountTwo)
+	if len(oneRecords) != 1 || len(twoRecords) != 1 {
+		t.Fatalf("each account should see exactly its own record: account1=%#v account2=%#v", oneRecords, twoRecords)
+	}
+	if oneRecords[0].ID == twoRecords[0].ID {
+		t.Fatalf("accounts unexpectedly received the same attendance record id %d", oneRecords[0].ID)
+	}
+}
+
 func TestAttendanceSeatsSyncsClassForRecognizedStudent(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(filepath.Join(t.TempDir(), "runtime-seat-class-sync.db"))
