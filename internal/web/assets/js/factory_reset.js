@@ -45,8 +45,12 @@ if (factoryResetOpenButton && factoryResetForm) {
       });
 
       if (typeof stopAutoRecognition === 'function') stopAutoRecognition();
-      if (typeof stopCamera === 'function') await stopCamera().catch(() => {});
-      if (typeof stopFaceCompareCamera === 'function') stopFaceCompareCamera();
+      if (typeof stopCamera === 'function') {
+        try { await stopCamera(); } catch (_) {}
+      }
+      if (typeof stopFaceCompareCamera === 'function') {
+        try { await stopFaceCompareCamera(); } catch (_) {}
+      }
       currentUser = null;
       authAppStarted = false;
       closeModal('factoryResetModal');
