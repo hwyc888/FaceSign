@@ -54,7 +54,14 @@ func (s *Server) factoryReset(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) resetRuntimeAfterFactoryReset(ctx context.Context) {
 	s.stopAllNetworkCameraStreams()
-	s.refreshFaceCacheAfterMutation(ctx)
+	if s.engine != nil {
+		s.refreshFaceCacheAfterMutation(ctx)
+	} else {
+		s.faceCacheMu.Lock()
+		s.faceCache = nil
+		s.faceCacheLoaded = false
+		s.faceCacheMu.Unlock()
+	}
 
 	if s.tracker != nil {
 		s.tracker.ResetSessions()
