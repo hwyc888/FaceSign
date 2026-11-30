@@ -42,7 +42,7 @@ func TestDarkLowModelScoresDoNotWriteAttendance(t *testing.T) {
 	s := &Server{store: st}
 	req := httptest.NewRequest(http.MethodGet, "/api/attendance?day="+now.Format("2006-01-02"), nil)
 	rec := httptest.NewRecorder()
-	s.attendance(rec, req)
+	s.attendance(rec, requestAsUser(req, store.User{ID: 1}))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("attendance status=%d body=%s", rec.Code, rec.Body.String())
 	}
