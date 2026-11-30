@@ -76,15 +76,33 @@ func validAttendanceSnapshotName(name string) bool {
 		strings.HasPrefix(name, "attendance-") && strings.HasSuffix(name, ".jpg")
 }
 
+
 func (s *Store) ListAttendanceSnapshots(ctx context.Context, attendanceID int64) ([]AttendanceSnapshot, error) {
+	return s.listAttendanceSnapshots(ctx, attendanceID, nil)
+}
+
+// ListAttendanceSnapshotsForUser returns snapshots only when the attendance
+// record belongs to the requested login account.
+func (s *Store) ListAttendanceSnapshotsForUser(ctx context.Context, attendanceID, ownerUserID int64) ([]AttendanceSnapshot, error) {
+	return s.listAttendanceSnapshots(ctx, attendanceID, &ownerUserID)
+}
+
+func (s *Store) listAttendanceSnapshots(ctx context.Context, attendanceID int64, ownerUserID *int64) ([]AttendanceSnapshot, error) {
 	if attendanceID <= 0 {
 		return nil, errors.New("invalid attendance id")
 	}
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id,attendance_id,recognized_at
-		FROM attendance_snapshots
-		WHERE attendance_id=?
-		ORDER BY recognized_at DESC,id DESC`, attendanceID)
+	query := `
+		SELECT snap.id,snap.attendance_id,snap.recognized_at
+		FROM attendance_snapshots snap
+		JOIN attendance a ON a.id=snap.attendance_id
+		WHERE snap.attendance_id=?`
+	args := []any{attendanceID}
+	if ownerUserID != nil {
+		query += " AND a.owner_user_id=?"
+		args = append(args, *ownerUserID)
+	}
+	query += " ORDER BY snap.recognized_at DESC,snap.id DESC"
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -103,13 +121,30 @@ func (s *Store) ListAttendanceSnapshots(ctx context.Context, attendanceID int64)
 }
 
 func (s *Store) AttendanceSnapshotPath(ctx context.Context, snapshotID int64) (string, error) {
+	return s.attendanceSnapshotPath(ctx, snapshotID, nil)
+}
+
+// AttendanceSnapshotPathForUser prevents direct image URLs from bypassing
+// the account ownership check used by the attendance timeline.
+func (s *Store) AttendanceSnapshotPathForUser(ctx context.Context, snapshotID, ownerUserID int64) (string, error) {
+	return s.attendanceSnapshotPath(ctx, snapshotID, &ownerUserID)
+}
+
+func (s *Store) attendanceSnapshotPath(ctx context.Context, snapshotID int64, ownerUserID *int64) (string, error) {
 	if snapshotID <= 0 {
 		return "", os.ErrNotExist
 	}
+	query := `SELECT snap.file_name
+		FROM attendance_snapshots snap
+		JOIN attendance a ON a.id=snap.attendance_id
+		WHERE snap.id=?`
+	args := []any{snapshotID}
+	if ownerUserID != nil {
+		query += " AND a.owner_user_id=?"
+		args = append(args, *ownerUserID)
+	}
 	var fileName string
-	err := s.db.QueryRowContext(ctx,
-		"SELECT file_name FROM attendance_snapshots WHERE id=?", snapshotID,
-	).Scan(&fileName)
+	err := s.db.QueryRowContext(ctx, query, args...).Scan(&fileName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", os.ErrNotExist
 	}
