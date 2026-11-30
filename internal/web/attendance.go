@@ -13,7 +13,7 @@ func (s *Server) attendance(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w)
 		return
 	}
-	items, err := s.store.ListAttendance(r.Context(), r.URL.Query().Get("day"))
+	items, err := s.store.ListAttendanceForUser(r.Context(), authUser(r).ID, r.URL.Query().Get("day"))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
@@ -58,7 +58,7 @@ func (s *Server) attendanceSnapshot(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		items, err := s.store.ListAttendanceSnapshots(r.Context(), attendanceID)
+		items, err := s.store.ListAttendanceSnapshotsForUser(r.Context(), attendanceID, authUser(r).ID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -73,7 +73,7 @@ func (s *Server) attendanceSnapshot(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		items, err := s.store.ListAttendanceSnapshots(r.Context(), attendanceID)
+		items, err := s.store.ListAttendanceSnapshotsForUser(r.Context(), attendanceID, authUser(r).ID)
 		if err != nil || len(items) == 0 {
 			http.NotFound(w, r)
 			return
@@ -90,7 +90,7 @@ func (s *Server) serveAttendanceSnapshotImage(w http.ResponseWriter, r *http.Req
 		http.NotFound(w, r)
 		return
 	}
-	path, err := s.store.AttendanceSnapshotPath(r.Context(), snapshotID)
+	path, err := s.store.AttendanceSnapshotPathForUser(r.Context(), snapshotID, authUser(r).ID)
 	if errors.Is(err, os.ErrNotExist) {
 		http.NotFound(w, r)
 		return
