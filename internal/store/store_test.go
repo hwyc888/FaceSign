@@ -139,10 +139,19 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 			similarity REAL NOT NULL,
 			UNIQUE(student_id, day)
 		);
+		CREATE TABLE attendance_snapshots (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			attendance_id INTEGER NOT NULL,
+			file_name TEXT NOT NULL UNIQUE,
+			recognized_at INTEGER NOT NULL,
+			FOREIGN KEY(attendance_id) REFERENCES attendance(id) ON DELETE CASCADE
+		);
 		INSERT INTO students(id,student_no,name,class_name,created_at)
 		VALUES(1,'LEGACY-A1','Legacy Attendance','A1',1);
 		INSERT INTO attendance(id,student_id,day,checked_at,similarity)
 		VALUES(1,1,'2026-09-21',1000,0.88);
+		INSERT INTO attendance_snapshots(id,attendance_id,file_name,recognized_at)
+		VALUES(1,1,'legacy-snapshot.jpg',1000000000);
 	`)
 	if err != nil {
 		db.Close()
@@ -166,6 +175,33 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 	}
 	if lastSeenAt != checkedAt || recognitionCount != 1 {
 		t.Fatalf("legacy attendance was not backfilled: checked=%d latest=%d count=%d", checkedAt, lastSeenAt, recognitionCount)
+	}
+	admin, err := store.CreateInitialAdmin(context.Background(), "legacy-primary", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ownerUserID int64
+	if err := store.db.QueryRow("SELECT owner_user_id FROM attendance WHERE id=1").Scan(&ownerUserID); err != nil {
+		t.Fatal(err)
+	}
+	if ownerUserID != admin.ID {
+		t.Fatalf("legacy attendance owner=%d, want primary admin %d", ownerUserID, admin.ID)
+	}
+	snapshots, err := store.ListAttendanceSnapshotsForUser(context.Background(), 1, admin.ID)
+	if err != nil || len(snapshots) != 1 || snapshots[0].ID != 1 {
+		t.Fatalf("legacy snapshot relation was not preserved during table migration: %#v err=%v", snapshots, err)
+	}
+	var foreignKeyViolations int
+	rows, err := store.db.Query("PRAGMA foreign_key_check")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		foreignKeyViolations++
+	}
+	rows.Close()
+	if foreignKeyViolations != 0 {
+		t.Fatalf("attendance table rebuild left %d foreign-key violations", foreignKeyViolations)
 	}
 }
 
