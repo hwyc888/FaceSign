@@ -138,9 +138,6 @@ func (s *Store) init(ctx context.Context) error {
 	if _, err := s.db.ExecContext(ctx, "UPDATE users SET is_admin=1 WHERE is_primary_admin=1"); err != nil {
 		return fmt.Errorf("preserve primary administrator role: %w", err)
 	}
-	if err := s.migrateAttendanceAccountScope(ctx); err != nil {
-		return err
-	}
 	if err := s.ensureColumn(ctx, "students", "seat_no", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
 	}
@@ -167,6 +164,9 @@ func (s *Store) init(ctx context.Context) error {
 	}
 	if _, err := s.db.ExecContext(ctx, "UPDATE attendance SET recognition_count=1 WHERE recognition_count<1"); err != nil {
 		return fmt.Errorf("backfill attendance recognition_count: %w", err)
+	}
+	if err := s.migrateAttendanceAccountScope(ctx); err != nil {
+		return err
 	}
 	if err := s.ensureColumn(ctx, "cameras", "agent_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
