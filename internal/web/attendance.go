@@ -40,9 +40,6 @@ func (s *Server) attendanceSeats(w http.ResponseWriter, r *http.Request) {
 
 
 func (s *Server) attendanceSnapshot(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
-		return
-	}
 	if r.Method != http.MethodGet {
 		methodNotAllowed(w)
 		return
