@@ -1691,15 +1691,15 @@ func TestSystemMetricsAndAttendanceSnapshotUI(t *testing.T) {
 	}
 }
 
-func TestAttendanceSnapshotUIOnlyOffersViewingToAdmins(t *testing.T) {
+func TestAttendanceSnapshotUIOffersViewingToTheOwningAccount(t *testing.T) {
 	data, err := assets.ReadFile("assets/js/attendance.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	script := string(data)
-	if !strings.Contains(script, "currentUser.is_admin") ||
-		!strings.Contains(script, "data-view-attendance-snapshot") {
-		t.Fatal("attendance snapshot action must be restricted to administrator accounts")
+	if !strings.Contains(script, "data-view-attendance-snapshots") ||
+		strings.Contains(script, "currentUser.is_admin") {
+		t.Fatal("attendance snapshot action must be available to the owning account, not only administrators")
 	}
 }
 
@@ -1947,7 +1947,8 @@ func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *test
 		t.Fatal(err)
 	}
 	authScript := string(authData)
-	if !strings.Contains(authScript, `$$('[data-primary-admin-only]')`) ||
+	if !strings.Contains(authScript, `$('[data-admin-only]')`) ||
+		!strings.Contains(authScript, "element.dataset?.primaryAdminOnly === 'true'") ||
 		!strings.Contains(authScript, "currentUser.is_primary_admin") {
 		t.Fatal("factory reset controls must be restricted to the primary administrator")
 	}
