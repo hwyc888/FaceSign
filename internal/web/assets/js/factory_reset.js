@@ -2,6 +2,10 @@ const factoryResetOpenButton = $('#openFactoryReset');
 const factoryResetForm = $('#factoryResetForm');
 
 if (factoryResetOpenButton && factoryResetForm) {
+  $('[data-close="factoryResetModal"]').forEach(button => {
+    button.addEventListener('click', () => closeModal('factoryResetModal'));
+  });
+
   factoryResetOpenButton.addEventListener('click', () => {
     factoryResetForm.reset();
     $('#factoryResetError').classList.add('hidden');
