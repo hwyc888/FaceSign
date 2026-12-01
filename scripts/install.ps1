@@ -4,7 +4,8 @@
   [string]$HTTPSListen = "0.0.0.0:8443",
   [string]$TLSHosts = "",
   [string]$LogPath = "",
-  [bool]$OpenBrowser = $true
+  [bool]$OpenBrowser = $true,
+  [switch]$OfflineAuth
 )
 $ErrorActionPreference = 'Stop'
 if (($PSVersionTable.PSVersion.Major -lt 5) -or
@@ -415,6 +416,9 @@ if ($oldTask) {
     $value = Get-TaskArgumentValue -Arguments $oldActionArgs -Name 'tls-hosts'
     if ($null -ne $value) { $TLSHosts = $value }
   }
+  if (-not $PSBoundParameters.ContainsKey('OfflineAuth')) {
+    $OfflineAuth = $oldActionArgs -match '(?i)(^|\s)--?offline-auth(?:=true)?(?=\s|$)'
+  }
 
   Stop-ScheduledTask -TaskName 'FaceSign' -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 500
@@ -478,6 +482,7 @@ $faceArgs = '--listen {0} --https-listen {1} --http-redirect=true --tls-dir "{2}
 if ($TLSHosts) {
   $faceArgs += ' --tls-hosts "{0}"' -f $TLSHosts
 }
+if ($OfflineAuth) { $faceArgs += ' --offline-auth' }
 $existingTask = Get-ScheduledTask -TaskName 'FaceSign' -ErrorAction SilentlyContinue
 $settings = New-ScheduledTaskSettingsSet -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 $action = New-ScheduledTaskAction -Execute $exe -Argument $faceArgs

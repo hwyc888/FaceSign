@@ -185,6 +185,7 @@ jobs:
           Copy-Item scripts\uninstall.ps1 dist\scripts\uninstall.ps1 -Force
           Copy-Item scripts\install-client-ca.ps1 dist\scripts\install-client-ca.ps1 -Force
           Copy-Item README.md dist\README.md -Force
+          Copy-Item README-OFFLINE-AUTH.md dist\README-OFFLINE-AUTH.md -Force
           Copy-Item camera-agent.example.json dist-agent\camera-agent.example.json -Force
           Copy-Item CAMERA_AGENT.md dist-agent\README.md -Force
           Copy-Item scripts\install-camera-agent.ps1 dist-agent\scripts\install-camera-agent.ps1 -Force

@@ -1,0 +1,47 @@
+package main
+
+import (
+	"fmt"
+	"log/slog"
+	"os"
+	"time"
+
+	"github.com/hwyc888/FaceSign/internal/checkpasssdk/client"
+	"github.com/hwyc888/FaceSign/internal/offlineauth"
+)
+
+func prepareOfflineAuth(cfg config, logger *slog.Logger) (guard *client.OfflineGuard, commandOnly bool, err error) {
+	if !cfg.OfflineAuth && cfg.OfflineRequest == "" && cfg.OfflineImport == "" {
+		return nil, false, nil
+	}
+	license, err := offlineauth.Open(cfg.DataPath, os.Getenv("FACESIGN_OFFLINE_PUBLIC_KEYS"), cfg.OfflineRequest != "")
+	if err != nil {
+		return nil, false, fmt.Errorf("准备离线授权失败: %w", err)
+	}
+	switch {
+	case cfg.OfflineRequest != "":
+		if err := license.ExportRequest(cfg.OfflineRequest); err != nil {
+			return nil, true, fmt.Errorf("导出离线授权申请失败: %w", err)
+		}
+		logger.Info("离线授权申请已导出", "file", cfg.OfflineRequest)
+		return nil, true, nil
+	case cfg.OfflineImport != "":
+		expiry, err := license.Import(cfg.OfflineImport)
+		if err != nil {
+			return nil, true, fmt.Errorf("导入离线授权失败: %w", err)
+		}
+		logger.Info("离线授权已安装", "expires", expiry.Format(time.RFC3339))
+		return nil, true, nil
+	}
+
+	guard, err = license.Guard()
+	if err != nil {
+		return nil, false, fmt.Errorf("初始化离线验证失败: %w", err)
+	}
+	grant, err := guard.Check()
+	if err != nil {
+		return nil, false, fmt.Errorf("离线验证失败，请通过 --offline-import 导入有效的授权文件: %w", err)
+	}
+	logger.Info("离线授权验证通过", "expires", time.Unix(grant.ExpiresAt, 0).Format(time.RFC3339))
+	return guard, false, nil
+}

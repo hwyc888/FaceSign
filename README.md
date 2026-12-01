@@ -27,6 +27,7 @@ The authorized SCRFD and ArcFace ONNX files belong under `models/by/` with a mat
 - Embedded responsive web UI.
 - Local SQLite database.
 - Portable Windows operation; optional startup registration through FaceSignManager.
+- Optional Check Pass offline authorization for Windows and Ubuntu deployments. See [离线授权部署](README-OFFLINE-AUTH.md).
 - USB and RTSP camera support through the bundled FFmpeg runtime.
 
 ## Windows packages
