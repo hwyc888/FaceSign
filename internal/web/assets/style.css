@@ -1101,7 +1101,7 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
 .attendance-head { align-items: flex-end; flex-wrap: wrap; }
 .attendance-filters {
   display: grid;
-  grid-template-columns: minmax(150px,.8fr) minmax(150px,.9fr) minmax(210px,1.2fr) auto;
+  grid-template-columns: minmax(150px,.8fr) minmax(150px,.9fr) minmax(210px,1.2fr) minmax(145px,.8fr) auto;
   align-items: end;
   gap: 10px;
   width: min(100%, 920px);
@@ -1159,7 +1159,7 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
   .user-table tbody tr.user-table-empty td { display: block; }
   .user-table tbody tr.user-table-empty td::before { content: none; }
   .attendance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .attendance-filters button { width: 100%; }
+  .attendance-filters button { grid-column: 1 / -1; width: 100%; }
 }
 
 @media (max-width: 640px) {
