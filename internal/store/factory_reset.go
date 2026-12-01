@@ -26,6 +26,17 @@ func (s *Store) ResetFactory(ctx context.Context) error {
 		"users",
 		"app_settings",
 	} {
+		if table == "face_samples_archive" {
+			var exists int
+			if err := tx.QueryRowContext(ctx,
+				"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?", table,
+			).Scan(&exists); err != nil {
+				return err
+			}
+			if exists == 0 {
+				continue
+			}
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
 			return err
 		}
