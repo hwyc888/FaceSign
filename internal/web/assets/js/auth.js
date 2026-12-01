@@ -25,7 +25,7 @@ function applyUserPermissions() {
   document.body.classList.toggle('non-admin-user', !isAdmin);
   document.body.classList.toggle('user-can-arrange-seats', hasPermission('can_arrange_seats'));
   const isPrimaryAdmin = Boolean(currentUser && currentUser.is_primary_admin);
-  $('[data-admin-only]').forEach(element => {
+  $$('[data-admin-only]').forEach(element => {
     const primaryOnly = element.dataset?.primaryAdminOnly === 'true';
     element.classList.toggle('hidden', primaryOnly ? !isPrimaryAdmin : !isAdmin);
   });
