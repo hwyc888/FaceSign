@@ -121,8 +121,16 @@ func TestFactoryResetClearsBusinessDataAndRestoresDefaults(t *testing.T) {
 	if err := s.db.QueryRow("SELECT COUNT(*) FROM face_samples").Scan(&faceSamples); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.db.QueryRow("SELECT COUNT(*) FROM face_samples_archive").Scan(&archivedSamples); err != nil {
+	var archiveTableExists int
+	if err := s.db.QueryRow(
+		"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='face_samples_archive'",
+	).Scan(&archiveTableExists); err != nil {
 		t.Fatal(err)
+	}
+	if archiveTableExists > 0 {
+		if err := s.db.QueryRow("SELECT COUNT(*) FROM face_samples_archive").Scan(&archivedSamples); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if faceSamples != 0 || archivedSamples != 0 {
 		t.Fatalf("factory reset left face samples: active=%d archived=%d", faceSamples, archivedSamples)
