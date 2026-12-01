@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const jsDir = path.join(root, 'internal', 'web', 'assets', 'js');
@@ -56,11 +57,67 @@ test('attendance filters combine class, student name and student number', () => 
   assert.deepEqual(filterRecords(records, '2班', '李四'), []);
 });
 
+test('recent attendance sorts by last recognition while keeping the selected filters', async () => {
+  const records = [
+    {id: 1, checked_at: '2026-12-01 09:00:00', student_no: '03', name: '王五', class_name: '2班'},
+    {id: 2, checked_at: '2026-12-01 08:30:00', last_seen_at: '2026-12-01 08:30:00', student_no: '02', name: '李四', class_name: '1班'},
+    {id: 3, checked_at: '2026-12-01 08:00:00', last_seen_at: '2026-12-01 10:00:00', student_no: '01', name: '张三', class_name: '1班', snapshot_count: 2}
+  ];
+  const controls = new Map();
+  function node(selector) {
+    if (!controls.has(selector)) {
+      const listeners = {};
+      controls.set(selector, {
+        value: '',
+        listeners,
+        addEventListener(event, handler) { listeners[event] = handler; }
+      });
+    }
+    return controls.get(selector);
+  }
+  node('#attendanceDay').value = '2026-12-01';
+  node('#attendanceSort').value = 'first';
+  vm.runInNewContext(read('internal/web/assets/js/attendance.js'), {
+    $: node,
+    document: node('document'),
+    api: async url => {
+      if (url === '/api/classes') return [{name: '1班'}, {name: '2班'}];
+      assert.equal(url, '/api/attendance?day=2026-12-01');
+      return records;
+    },
+    esc: String,
+    toast: assert.fail
+  });
+
+  const renderedNames = () => [...node('#attendanceBody').innerHTML.matchAll(/<td>(张三|李四|王五)<\/td>/g)]
+    .map(match => match[1]);
+  const sort = node('#attendanceSort');
+  await node('#refreshAttendance').listeners.click();
+  assert.deepEqual(renderedNames(), ['王五', '李四', '张三']);
+  sort.value = 'recent';
+  sort.listeners.change();
+  assert.deepEqual(renderedNames(), ['张三', '王五', '李四']);
+  const classFilter = node('#attendanceClassFilter');
+  classFilter.value = '1班';
+  classFilter.listeners.change();
+  assert.deepEqual(renderedNames(), ['张三', '李四']);
+  const studentSearch = node('#attendanceStudentSearch');
+  studentSearch.value = '02';
+  studentSearch.listeners.input();
+  assert.deepEqual(renderedNames(), ['李四']);
+  studentSearch.value = '';
+  studentSearch.listeners.input();
+  sort.value = 'first';
+  sort.listeners.change();
+  assert.deepEqual(renderedNames(), ['李四', '张三']);
+});
+
 test('attendance and account filter controls are present and responsive styles prevent overflow', () => {
   const html = read('internal/web/assets/index.html');
   const css = read('internal/web/assets/style.css');
   assert.match(html, /id="attendanceClassFilter"/);
   assert.match(html, /id="attendanceStudentSearch"/);
+  assert.match(html, /id="attendanceSort"[^>]*>.*value="recent"/);
   assert.match(html, /id="userBulkToolbar"/);
   assert.match(html, /id="userSelectAll"/);
   assert.match(html, /id="bulkGrantAdmins"/);

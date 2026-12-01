@@ -40,10 +40,15 @@ function renderAttendanceRecords() {
   const className = $('#attendanceClassFilter').value;
   const studentQuery = $('#attendanceStudentSearch').value;
   const items = filterAttendanceRecords(attendanceItemsCache, className, studentQuery);
+  if ($('#attendanceSort').value === 'recent') {
+    items.sort((a, b) => (b.last_seen_at || b.checked_at).localeCompare(a.last_seen_at || a.checked_at));
+  }
   $('#attendanceBody').innerHTML = items.map(a => {
     const count = Number(a.snapshot_count || 0);
     const snapshotAction = count > 0
-      ? '<button type="button" class="small" data-view-attendance-snapshots="' + Number(a.id) + '" data-student-name="' + esc(a.name) + '" data-student-no="' + esc(a.student_no) + '" data-snapshot-count="' + count + '">查看 ' + count + ' 张</button>'
+      ? `<button type="button" class="small" data-view-attendance-snapshots="${Number(a.id)}"
+          data-student-name="${esc(a.name)}" data-student-no="${esc(a.student_no)}"
+          data-class-name="${esc(a.class_name || '')}" data-snapshot-count="${count}">查看 ${count} 张</button>`
       : '<span class="muted">暂无照片</span>';
     return `
       <tr>
@@ -94,6 +99,7 @@ function loadToday() {
 
 $('#refreshAttendance').addEventListener('click', loadAttendance);
 $('#attendanceClassFilter').addEventListener('change', renderAttendanceRecords);
+$('#attendanceSort').addEventListener('change', renderAttendanceRecords);
 $('#attendanceStudentSearch').addEventListener('input', renderAttendanceRecords);
 $('#attendanceStudentSearch').addEventListener('keydown', event => {
   if (event.key === 'Enter') loadAttendance();
@@ -105,21 +111,22 @@ attendanceBody.addEventListener('click', async event => {
   if (!button) return;
   const attendanceID = Number(button.dataset.viewAttendanceSnapshots);
   if (!Number.isSafeInteger(attendanceID) || attendanceID <= 0) return;
-  await openAttendanceSnapshotTimeline(attendanceID, button.dataset.studentName, button.dataset.studentNo);
+  const studentDetails = [button.dataset.studentName, button.dataset.studentNo, button.dataset.className].filter(Boolean).join(' · ');
+  await openAttendanceSnapshotTimeline(attendanceID, studentDetails);
 });
 
-async function openAttendanceSnapshotTimeline(attendanceID, studentName, studentNo) {
+async function openAttendanceSnapshotTimeline(attendanceID, studentDetails) {
   const modal = $('#attendanceSnapshotModal');
   const timeline = $('#attendanceSnapshotTimeline');
   const error = $('#attendanceSnapshotError');
   timeline.replaceChildren();
   error.classList.add('hidden');
   $('#attendanceSnapshotTitle').textContent = '全天识别照片';
-  $('#attendanceSnapshotSubtitle').textContent = (studentName || '') + ' · ' + (studentNo || '') + ' · 正在读取照片…';
+  $('#attendanceSnapshotSubtitle').textContent = studentDetails + ' · 正在读取照片…';
   modal.classList.remove('hidden');
   try {
     const items = await api('/api/attendance/' + attendanceID + '/snapshots');
-    $('#attendanceSnapshotSubtitle').textContent = (studentName || '') + ' · ' + (studentNo || '') + ' · 共 ' + items.length + ' 张，按时间倒序排列';
+    $('#attendanceSnapshotSubtitle').textContent = studentDetails + ' · 共 ' + items.length + ' 张，按时间倒序排列';
     if (!items.length) {
       error.classList.remove('hidden');
       return;
