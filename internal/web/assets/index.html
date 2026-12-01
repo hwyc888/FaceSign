@@ -823,7 +823,7 @@
 
         </div>
 
-        <div class="card settings-secondary-card factory-reset-card" data-primary-admin-only>
+        <div class="card settings-secondary-card factory-reset-card" data-admin-only data-primary-admin-only="true">
           <div class="card-head">
             <div>
               <h2>恢复出厂设置</h2>
@@ -833,7 +833,7 @@
           </div>
           <div class="factory-reset-details">
             <p><strong>将被清除：</strong>所有学生资料、人脸样本及历史归档、班级与座位配置、全部考勤记录和现场截图、普通用户及管理员账号、摄像头配置、识别统计和所有自定义设置。</p>
-            <p><strong>将被保留：</strong>FaceSign 程序、SCRFD/ArcFace 等模型文件、ONNX Runtime、FFmpeg、HTTPS 证书及系统服务配置，不需要重新安装软件。</p>
+            <p><strong>将被保留：</strong>FaceSign 程序、已部署模型文件、运行库、HTTPS 证书及系统服务配置，不需要重新安装软件。</p>
             <p class="muted compact">清空完成后系统会退出当前登录，并回到首次管理员初始化页面。请确保已备份需要保留的数据。</p>
           </div>
           <div class="factory-reset-actions">
