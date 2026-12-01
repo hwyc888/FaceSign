@@ -146,6 +146,20 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 			recognized_at INTEGER NOT NULL,
 			FOREIGN KEY(attendance_id) REFERENCES attendance(id) ON DELETE CASCADE
 		);
+		CREATE TABLE users (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT NOT NULL UNIQUE,
+			password_hash TEXT NOT NULL,
+			is_admin INTEGER NOT NULL DEFAULT 0,
+			can_edit_students INTEGER NOT NULL DEFAULT 0,
+			can_add_students INTEGER NOT NULL DEFAULT 0,
+			can_resample_faces INTEGER NOT NULL DEFAULT 0,
+			can_arrange_seats INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		);
+		INSERT INTO users(id,username,password_hash,is_admin,created_at,updated_at)
+		VALUES(7,'legacy-admin','legacy-hash',1,1,1);
 		INSERT INTO students(id,student_no,name,class_name,created_at)
 		VALUES(1,'LEGACY-A1','Legacy Attendance','A1',1);
 		INSERT INTO attendance(id,student_id,day,checked_at,similarity)
@@ -176,9 +190,12 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 	if lastSeenAt != checkedAt || recognitionCount != 1 {
 		t.Fatalf("legacy attendance was not backfilled: checked=%d latest=%d count=%d", checkedAt, lastSeenAt, recognitionCount)
 	}
-	admin, err := store.CreateInitialAdmin(context.Background(), "legacy-primary", "hash")
+	admin, err := store.UserByUsername(context.Background(), "legacy-admin")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !admin.IsAdmin || !admin.IsPrimaryAdmin {
+		t.Fatalf("legacy administrator was not promoted to primary admin: %#v", admin)
 	}
 	var ownerUserID int64
 	if err := store.db.QueryRow("SELECT owner_user_id FROM attendance WHERE id=1").Scan(&ownerUserID); err != nil {
