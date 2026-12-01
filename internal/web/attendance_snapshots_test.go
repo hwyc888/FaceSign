@@ -82,7 +82,7 @@ func TestAttendanceSnapshotCannotBeReadAcrossAccounts(t *testing.T) {
 	}
 }
 
-func TestAttendanceSnapshotTimelineAndCacheCleanupAreAdminOnly(t *testing.T) {
+func TestAttendanceSnapshotTimelineIsAccountScopedAndCacheCleanupIsAdminOnly(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(filepath.Join(t.TempDir(), "snapshot-api.db"))
 	if err != nil { t.Fatal(err) }
@@ -100,8 +100,8 @@ func TestAttendanceSnapshotTimelineAndCacheCleanupAreAdminOnly(t *testing.T) {
 	denied = denied.WithContext(context.WithValue(denied.Context(), authContextKey{}, store.User{ID: 22}))
 	deniedRec := httptest.NewRecorder()
 	s.attendanceSnapshot(deniedRec, denied)
-	if deniedRec.Code != http.StatusForbidden {
-		t.Fatalf("non-admin snapshot list status=%d body=%s", deniedRec.Code, deniedRec.Body.String())
+	if deniedRec.Code != http.StatusOK || strings.TrimSpace(deniedRec.Body.String()) != "[]" {
+		t.Fatalf("another account must receive an empty snapshot timeline: status=%d body=%s", deniedRec.Code, deniedRec.Body.String())
 	}
 
 	cacheDenied := httptest.NewRequest(http.MethodGet, "/api/cache/attendance-snapshots", nil)
