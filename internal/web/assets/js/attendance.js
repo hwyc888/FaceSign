@@ -43,9 +43,7 @@ function renderAttendanceRecords() {
   $('#attendanceBody').innerHTML = items.map(a => {
     const count = Number(a.snapshot_count || 0);
     const snapshotAction = count > 0
-      ? (typeof currentUser !== 'undefined' && currentUser && currentUser.is_admin
-        ? '<button type="button" class="small" data-view-attendance-snapshots="' + Number(a.id) + '" data-student-name="' + esc(a.name) + '" data-student-no="' + esc(a.student_no) + '" data-snapshot-count="' + count + '">查看 ' + count + ' 张</button>'
-        : '<span class="muted">管理员可查看</span>')
+      ? '<button type="button" class="small" data-view-attendance-snapshots="' + Number(a.id) + '" data-student-name="' + esc(a.name) + '" data-student-no="' + esc(a.student_no) + '" data-snapshot-count="' + count + '">查看 ' + count + ' 张</button>'
       : '<span class="muted">暂无照片</span>';
     return `
       <tr>
