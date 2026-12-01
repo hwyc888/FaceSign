@@ -21,8 +21,9 @@ The authorized SCRFD and ArcFace ONNX files belong under `models/by/` with a mat
 - Student and class management, including seat assignments.
 - Browser camera enrollment and batch photo import from multiple image files or a ZIP archive, with default class/angle parameters, automatic class and six-angle folder detection, per-photo angle editing, and multi-angle sample grouping by student number.
 - Face recognition and daily check-in.
-- One check-in record per student per day.
-- Attendance history and class seat board.
+- One check-in record per student per day per login account; attendance history and recognition snapshots are isolated to the account that created them.
+- Class seat board aggregates account-owned check-ins so each student still appears only once.
+- Primary-admin-only factory reset clears student and face data, classes, seats, attendance and snapshots, users, cameras, recognition statistics, and custom settings; the executable, models, runtime libraries, TLS identity, and service configuration are preserved.
 - Embedded responsive web UI.
 - Local SQLite database.
 - Portable Windows operation; optional startup registration through FaceSignManager.

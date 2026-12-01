@@ -60,6 +60,63 @@ func TestStudentMultipleFaceSamplesAndAttendanceFlow(t *testing.T) {
 	}
 }
 
+func TestAttendanceRecordsAreIsolatedByAccount(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(filepath.Join(t.TempDir(), "attendance-accounts.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	accountOne, err := s.CreateInitialAdmin(ctx, "account-one", "hash-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accountTwo, err := s.CreateUser(ctx, "account-two", "hash-two", User{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	student, err := s.CreateStudent(ctx, "ACCOUNT-001", "隔离测试学生", "测试班")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 30, 8, 0, 0, 0, time.Local)
+
+	one, created, err := s.MarkAttendanceForUser(ctx, accountOne.ID, student, .91, now)
+	if err != nil || !created {
+		t.Fatalf("account one first attendance created=%v err=%v", created, err)
+	}
+	two, created, err := s.MarkAttendanceForUser(ctx, accountTwo.ID, student, .92, now.Add(time.Minute))
+	if err != nil || !created {
+		t.Fatalf("account two should have its own daily record created=%v err=%v", created, err)
+	}
+	if one.ID == two.ID {
+		t.Fatalf("different accounts unexpectedly shared attendance id %d", one.ID)
+	}
+
+	oneUpdated, created, err := s.MarkAttendanceForUser(ctx, accountOne.ID, student, .94, now.Add(2*time.Minute))
+	if err != nil || created || oneUpdated.RecognitionCount != 2 {
+		t.Fatalf("account one repeat should update only its own record: %#v created=%v err=%v", oneUpdated, created, err)
+	}
+	oneRecords, err := s.ListAttendanceForUser(ctx, accountOne.ID, "2026-11-30")
+	if err != nil || len(oneRecords) != 1 || oneRecords[0].ID != one.ID || oneRecords[0].RecognitionCount != 2 {
+		t.Fatalf("account one attendance list leaked or lost records: %#v err=%v", oneRecords, err)
+	}
+	twoRecords, err := s.ListAttendanceForUser(ctx, accountTwo.ID, "2026-11-30")
+	if err != nil || len(twoRecords) != 1 || twoRecords[0].ID != two.ID || twoRecords[0].RecognitionCount != 1 {
+		t.Fatalf("account two attendance list leaked or lost records: %#v err=%v", twoRecords, err)
+	}
+	allRecords, err := s.ListAttendance(ctx, "2026-11-30")
+	if err != nil || len(allRecords) != 2 {
+		t.Fatalf("global seat-board compatibility query should see both account rows: %#v err=%v", allRecords, err)
+	}
+
+	board, err := s.AttendanceSeatBoardAt(ctx, student.ClassName, "2026-11-30", now.Add(3*time.Minute))
+	if err != nil || board.Total != 1 || board.Signed != 1 || len(board.Students) != 1 || board.Students[0].RecognitionCount != 3 {
+		t.Fatalf("seat board should aggregate account-owned records without duplicating students: %#v err=%v", board, err)
+	}
+}
+
 func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy-attendance.db")
 	db, err := sql.Open("sqlite", path)
@@ -82,10 +139,33 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 			similarity REAL NOT NULL,
 			UNIQUE(student_id, day)
 		);
+		CREATE TABLE attendance_snapshots (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			attendance_id INTEGER NOT NULL,
+			file_name TEXT NOT NULL UNIQUE,
+			recognized_at INTEGER NOT NULL,
+			FOREIGN KEY(attendance_id) REFERENCES attendance(id) ON DELETE CASCADE
+		);
+		CREATE TABLE users (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT NOT NULL UNIQUE,
+			password_hash TEXT NOT NULL,
+			is_admin INTEGER NOT NULL DEFAULT 0,
+			can_edit_students INTEGER NOT NULL DEFAULT 0,
+			can_add_students INTEGER NOT NULL DEFAULT 0,
+			can_resample_faces INTEGER NOT NULL DEFAULT 0,
+			can_arrange_seats INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		);
+		INSERT INTO users(id,username,password_hash,is_admin,created_at,updated_at)
+		VALUES(7,'legacy-admin','legacy-hash',1,1,1);
 		INSERT INTO students(id,student_no,name,class_name,created_at)
 		VALUES(1,'LEGACY-A1','Legacy Attendance','A1',1);
 		INSERT INTO attendance(id,student_id,day,checked_at,similarity)
 		VALUES(1,1,'2026-09-21',1000,0.88);
+		INSERT INTO attendance_snapshots(id,attendance_id,file_name,recognized_at)
+		VALUES(1,1,'legacy-snapshot.jpg',1000000000);
 	`)
 	if err != nil {
 		db.Close()
@@ -109,6 +189,36 @@ func TestAttendanceRecognitionColumnsMigrate(t *testing.T) {
 	}
 	if lastSeenAt != checkedAt || recognitionCount != 1 {
 		t.Fatalf("legacy attendance was not backfilled: checked=%d latest=%d count=%d", checkedAt, lastSeenAt, recognitionCount)
+	}
+	admin, err := store.UserByUsername(context.Background(), "legacy-admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !admin.IsAdmin || !admin.IsPrimaryAdmin {
+		t.Fatalf("legacy administrator was not promoted to primary admin: %#v", admin)
+	}
+	var ownerUserID int64
+	if err := store.db.QueryRow("SELECT owner_user_id FROM attendance WHERE id=1").Scan(&ownerUserID); err != nil {
+		t.Fatal(err)
+	}
+	if ownerUserID != admin.ID {
+		t.Fatalf("legacy attendance owner=%d, want primary admin %d", ownerUserID, admin.ID)
+	}
+	snapshots, err := store.ListAttendanceSnapshotsForUser(context.Background(), 1, admin.ID)
+	if err != nil || len(snapshots) != 1 || snapshots[0].ID != 1 {
+		t.Fatalf("legacy snapshot relation was not preserved during table migration: %#v err=%v", snapshots, err)
+	}
+	var foreignKeyViolations int
+	rows, err := store.db.Query("PRAGMA foreign_key_check")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		foreignKeyViolations++
+	}
+	rows.Close()
+	if foreignKeyViolations != 0 {
+		t.Fatalf("attendance table rebuild left %d foreign-key violations", foreignKeyViolations)
 	}
 }
 

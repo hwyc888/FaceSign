@@ -41,6 +41,11 @@ func (s *Store) CreateInitialAdmin(ctx context.Context, username, passwordHash s
 	if err != nil {
 		return User{}, err
 	}
+	// Claim legacy owner-0 attendance when the first administrator is
+	// created after an installation that had records but no account yet.
+	if _, err := tx.ExecContext(ctx, "UPDATE attendance SET owner_user_id=? WHERE owner_user_id=0", id); err != nil {
+		return User{}, fmt.Errorf("assign legacy attendance to primary administrator: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return User{}, err
 	}

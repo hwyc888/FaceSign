@@ -42,13 +42,14 @@ func (s *Store) init(ctx context.Context) error {
 		`CREATE TABLE IF NOT EXISTS attendance (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             student_id INTEGER NOT NULL,
+            owner_user_id INTEGER NOT NULL DEFAULT 0,
             day TEXT NOT NULL,
             checked_at INTEGER NOT NULL,
             last_seen_at INTEGER NOT NULL DEFAULT 0,
             recognition_count INTEGER NOT NULL DEFAULT 1,
             similarity REAL NOT NULL,
             FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE,
-            UNIQUE(student_id, day)
+            UNIQUE(student_id, day, owner_user_id)
         )`,
 		`CREATE TABLE IF NOT EXISTS attendance_snapshots (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -164,6 +165,9 @@ func (s *Store) init(ctx context.Context) error {
 	if _, err := s.db.ExecContext(ctx, "UPDATE attendance SET recognition_count=1 WHERE recognition_count<1"); err != nil {
 		return fmt.Errorf("backfill attendance recognition_count: %w", err)
 	}
+	if err := s.migrateAttendanceAccountScope(ctx); err != nil {
+		return err
+	}
 	if err := s.ensureColumn(ctx, "cameras", "agent_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
@@ -184,6 +188,7 @@ func (s *Store) init(ctx context.Context) error {
 		"CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id, expires_at)",
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_primary_admin ON users(is_primary_admin) WHERE is_primary_admin=1",
 		"CREATE INDEX IF NOT EXISTS idx_attendance_day ON attendance(day, checked_at DESC)",
+		"CREATE INDEX IF NOT EXISTS idx_attendance_owner_day ON attendance(owner_user_id,day,checked_at DESC)",
 		"CREATE INDEX IF NOT EXISTS idx_attendance_snapshots_recorded ON attendance_snapshots(attendance_id,recognized_at DESC,id DESC)",
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_students_class_seat ON students(class_name,seat_no) WHERE seat_no > 0",
 		"CREATE UNIQUE INDEX IF NOT EXISTS idx_cameras_default ON cameras(is_default) WHERE is_default=1",
@@ -197,6 +202,87 @@ func (s *Store) init(ctx context.Context) error {
 }
 
 
+
+
+func (s *Store) migrateAttendanceAccountScope(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, "PRAGMA table_info(attendance)")
+	if err != nil {
+		return err
+	}
+	hasOwnerUserID := false
+	for rows.Next() {
+		var cid, notNull, primaryKey int
+		var name, columnType string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &columnType, &notNull, &defaultValue, &primaryKey); err != nil {
+			rows.Close()
+			return err
+		}
+		if strings.EqualFold(name, "owner_user_id") {
+			hasOwnerUserID = true
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if hasOwnerUserID {
+		return nil
+	}
+
+	// Existing attendance belongs to the original primary administrator.
+	// If setup has not happened yet, owner 0 is claimed by the first admin
+	// inside CreateInitialAdmin after the account is created.
+	if _, err := s.db.ExecContext(ctx, "PRAGMA foreign_keys=OFF"); err != nil {
+		return fmt.Errorf("disable foreign keys for attendance migration: %w", err)
+	}
+	defer func() {
+		_, _ = s.db.ExecContext(context.Background(), "PRAGMA foreign_keys=ON")
+	}()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.ExecContext(ctx, `CREATE TABLE attendance_account_scope_new (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		student_id INTEGER NOT NULL,
+		owner_user_id INTEGER NOT NULL DEFAULT 0,
+		day TEXT NOT NULL,
+		checked_at INTEGER NOT NULL,
+		last_seen_at INTEGER NOT NULL DEFAULT 0,
+		recognition_count INTEGER NOT NULL DEFAULT 1,
+		similarity REAL NOT NULL,
+		FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE,
+		UNIQUE(student_id,day,owner_user_id)
+	)`); err != nil {
+		return fmt.Errorf("create account-scoped attendance table: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO attendance_account_scope_new(
+			id,student_id,owner_user_id,day,checked_at,last_seen_at,recognition_count,similarity
+		)
+		SELECT a.id,a.student_id,
+		       COALESCE((SELECT id FROM users WHERE is_primary_admin=1 ORDER BY id LIMIT 1),0),
+		       a.day,a.checked_at,COALESCE(NULLIF(a.last_seen_at,0),a.checked_at),
+		       CASE WHEN a.recognition_count<1 THEN 1 ELSE a.recognition_count END,
+		       a.similarity
+		FROM attendance a
+	`); err != nil {
+		return fmt.Errorf("copy legacy attendance records: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, "DROP TABLE attendance"); err != nil {
+		return fmt.Errorf("replace legacy attendance table: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, "ALTER TABLE attendance_account_scope_new RENAME TO attendance"); err != nil {
+		return fmt.Errorf("activate account-scoped attendance table: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit attendance account-scope migration: %w", err)
+	}
+	return nil
+}
 
 func (s *Store) migrateAttendanceSnapshots(ctx context.Context) error {
 	rows, err := s.db.QueryContext(ctx, "PRAGMA table_info(attendance_snapshots)")

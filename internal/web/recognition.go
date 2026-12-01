@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"net/http"
@@ -91,7 +92,7 @@ func (s *Server) recognize(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) recognizeImage(w http.ResponseWriter, r *http.Request, img image.Image) {
 	now := time.Now()
-	sessionID := recognitionSessionID(r)
+	sessionID := recognitionSessionIDForUser(r)
 
 	detections, err := s.engine.DetectAll(img, s.currentRecognitionThresholds().DetectionThreshold)
 	if err != nil {
@@ -114,7 +115,7 @@ func (s *Server) recognizeImage(w http.ResponseWriter, r *http.Request, img imag
 
 func (s *Server) recognizeNetworkCameraImage(w http.ResponseWriter, r *http.Request, camera store.Camera, personImg image.Image) {
 	now := time.Now()
-	sessionID := recognitionSessionID(r)
+	sessionID := recognitionSessionIDForUser(r)
 	loadLevel := normalizeRecognitionLoadLevel(r.Header.Get("X-FaceSign-AI-Load"))
 
 	personDetections, err := s.personDetectionsForRecognition(sessionID, personImg, now, loadLevel, true)
@@ -432,7 +433,7 @@ func (s *Server) recognizePreparedImage(
 				verifiedStudentIDs = append(verifiedStudentIDs, result.Student.ID)
 			}
 			if decision.NeedsAttendance {
-				record, created, err := s.store.MarkAttendance(r.Context(), *result.Student, result.Similarity, now)
+				record, created, err := s.store.MarkAttendanceForUser(r.Context(), authUser(r).ID, *result.Student, result.Similarity, now)
 				if err != nil {
 					writeError(w, http.StatusInternalServerError, err)
 					return
@@ -556,7 +557,7 @@ func (s *Server) markAttendanceWithoutLiveness(
 	if s.tracker.IsCommitted(sessionID, student.ID, now) {
 		return nil, false, nil
 	}
-	record, created, err := s.store.MarkAttendance(r.Context(), student, similarity, now)
+	record, created, err := s.store.MarkAttendanceForUser(r.Context(), authUser(r).ID, student, similarity, now)
 	if err != nil {
 		return nil, false, err
 	}
@@ -603,6 +604,10 @@ func anyTrue(values []bool) bool {
 		}
 	}
 	return false
+}
+
+func recognitionSessionIDForUser(r *http.Request) string {
+	return fmt.Sprintf("user:%d:%s", authUser(r).ID, recognitionSessionID(r))
 }
 
 func recognitionSessionID(r *http.Request) string {
