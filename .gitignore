@@ -4,3 +4,6 @@
 *.db-shm
 *.db-wal
 *.log
+*.cpreq
+*.cplic
+device.identity

@@ -116,6 +116,7 @@ jobs:
           cp scripts/ubuntu/*.sh dist/scripts/ubuntu/
           cp README.md dist/README.md
           cp README-UBUNTU.md dist/README-UBUNTU.md
+          cp README-OFFLINE-AUTH.md dist/README-OFFLINE-AUTH.md
           chmod 755 dist/scripts/ubuntu/start.sh dist/scripts/ubuntu/status.sh dist/scripts/ubuntu/stop.sh
           for script in dist/scripts/ubuntu/*.sh; do bash -n "$script"; done
 

@@ -16,6 +16,7 @@ import (
 	"github.com/hwyc888/FaceSign/internal/face"
 	"github.com/hwyc888/FaceSign/internal/liveness"
 	"github.com/hwyc888/FaceSign/internal/models"
+	"github.com/hwyc888/FaceSign/internal/offlineauth"
 	"github.com/hwyc888/FaceSign/internal/person"
 	"github.com/hwyc888/FaceSign/internal/store"
 	webapp "github.com/hwyc888/FaceSign/internal/web"
@@ -37,6 +38,10 @@ func main() {
 func run(logger *slog.Logger) error {
 	cfg, err := loadConfig()
 	if err != nil {
+		return err
+	}
+	guard, commandOnly, err := prepareOfflineAuth(cfg, logger)
+	if err != nil || commandOnly {
 		return err
 	}
 
@@ -96,6 +101,10 @@ func run(logger *slog.Logger) error {
 	if cfg.HTTPRedirect {
 		httpHandler = httpsRedirectHandler(appHandler, cfg.HTTPSListen)
 	}
+	if guard != nil {
+		httpHandler = offlineauth.Protect(guard, httpHandler)
+		appHandler = offlineauth.Protect(guard, appHandler)
+	}
 	httpServer := newHTTPServer(httpHandler)
 	httpsServer := newHTTPServer(appHandler)
 
@@ -120,6 +129,21 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 2)
+	var licenseFailed <-chan error
+	if guard != nil {
+		requestCtx, cancelRequests := context.WithCancel(context.Background())
+		defer cancelRequests()
+		httpServer.BaseContext = func(net.Listener) context.Context { return requestCtx }
+		httpsServer.BaseContext = httpServer.BaseContext
+		failed := make(chan error, 1)
+		licenseFailed = failed
+		go func() {
+			if err := offlineauth.Watch(ctx, guard, time.Second); err != nil {
+				cancelRequests()
+				failed <- err
+			}
+		}()
+	}
 
 	localURL := browserURL(cfg.Listen)
 	if cfg.HTTPRedirect && httpsListener != nil {
@@ -153,17 +177,8 @@ func run(logger *slog.Logger) error {
 
 	select {
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if httpsListener != nil {
-			if err := httpsServer.Shutdown(shutdownCtx); err != nil {
-				return err
-			}
-		}
-		if err := httpServer.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		return nil
+	case err := <-licenseFailed:
+		logger.Warn("离线授权已失效，服务停止，请续期后重新启动", "error", err)
 	case err := <-done:
 		if httpsListener != nil {
 			_ = httpsServer.Close()
@@ -174,6 +189,14 @@ func run(logger *slog.Logger) error {
 		}
 		return err
 	}
+	stop()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var shutdownErr error
+	if httpsListener != nil {
+		shutdownErr = httpsServer.Shutdown(shutdownCtx)
+	}
+	return errors.Join(shutdownErr, httpServer.Shutdown(shutdownCtx))
 }
 
 func newHTTPServer(handler http.Handler) *http.Server {

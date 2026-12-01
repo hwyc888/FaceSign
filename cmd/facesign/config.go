@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 type config struct {
@@ -19,6 +20,9 @@ type config struct {
 	DetectionThreshold float64
 	OpenBrowser        bool
 	Background         bool
+	OfflineAuth        bool
+	OfflineRequest     string
+	OfflineImport      string
 }
 
 func loadConfig() (config, error) {
@@ -29,6 +33,12 @@ func loadConfig() (config, error) {
 	base := filepath.Dir(exe)
 
 	var cfg config
+	if setting := os.Getenv("FACESIGN_OFFLINE_AUTH"); setting != "" {
+		cfg.OfflineAuth, err = strconv.ParseBool(setting)
+		if err != nil {
+			return config{}, fmt.Errorf("FACESIGN_OFFLINE_AUTH must be true or false: %w", err)
+		}
+	}
 	flag.StringVar(&cfg.Listen, "listen", "0.0.0.0:8080", "HTTP listen address")
 	flag.StringVar(&cfg.HTTPSListen, "https-listen", "0.0.0.0:8443", "HTTPS listen address")
 	flag.StringVar(&cfg.TLSDir, "tls-dir", filepath.Join(base, "tls"), "directory containing the persistent FaceSign CA and server certificate")
@@ -40,8 +50,14 @@ func loadConfig() (config, error) {
 	flag.Float64Var(&cfg.DetectionThreshold, "detection-threshold", 0.50, "SCRFD face detection threshold from 0 to 1")
 	flag.BoolVar(&cfg.OpenBrowser, "open-browser", true, "open the local FaceSign page after startup")
 	flag.BoolVar(&cfg.Background, "background", false, "hide the Windows console when running as a registered background task")
+	flag.BoolVar(&cfg.OfflineAuth, "offline-auth", cfg.OfflineAuth, "require a valid Check Pass offline license")
+	flag.StringVar(&cfg.OfflineRequest, "offline-request", "", "export a device authorization request to a .cpreq file and exit")
+	flag.StringVar(&cfg.OfflineImport, "offline-import", "", "verify and install a .cplic license file and exit")
 	flag.Parse()
 
+	if cfg.OfflineRequest != "" && cfg.OfflineImport != "" {
+		return config{}, fmt.Errorf("offline-request and offline-import must be run separately")
+	}
 	if cfg.MatchThreshold <= 0 || cfg.MatchThreshold >= 1 {
 		return config{}, fmt.Errorf("match-threshold must be between 0 and 1")
 	}
