@@ -1,6 +1,7 @@
 let faceCompareBlob = null;
 let faceComparePreviewURL = '';
 let faceCompareStream = null;
+let faceCompareCameraConfig = null;
 
 function setFaceComparePhoto(blob) {
   faceCompareBlob = blob || null;
@@ -49,27 +50,95 @@ $('#faceCompareFile').addEventListener('change', event => {
 
 $('#faceCompareRemove').addEventListener('click', () => setFaceComparePhoto(null));
 
+function waitForFaceCompareCameraImage(image, url) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      if (error) reject(error);
+      else resolve();
+    };
+    const timer = setTimeout(() => finish(new Error('等待设置中的摄像头画面超时，请检查摄像头连接状态')), 15000);
+    image.onload = () => finish();
+    image.onerror = () => finish(new Error('设置中的摄像头没有返回可用画面'));
+    image.src = url;
+  });
+}
+
 async function openFaceCompareCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast('当前浏览器不支持摄像头访问，请使用 HTTPS 或本机地址');
-    return;
-  }
+  const openButton = $('#faceCompareOpenCamera');
+  openButton.disabled = true;
+  $('#faceCompareCapture').disabled = true;
+  $('#faceCompareCameraModal').classList.remove('hidden');
+
   try {
-    $('#faceCompareCameraModal').classList.remove('hidden');
-    faceCompareStream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720}},
-      audio: false
-    });
+    // Use exactly the same saved default camera as check-in and enrollment.
+    faceCompareCameraConfig = await preferredCamera();
+    const camera = faceCompareCameraConfig;
+    const source = $('#faceCompareCameraSource');
     const video = $('#faceCompareCamera');
-    video.srcObject = faceCompareStream;
-    await video.play();
+    const image = $('#faceCompareCameraImage');
+    source.textContent = '正在连接设置中的默认摄像头：' + (camera.name || '当前访问设备摄像头');
+
+    if (camera.kind === 'browser') {
+      if (!window.isSecureContext) {
+        throw new Error('当前访问设备摄像头需要 HTTPS 安全连接，请使用 FaceSign 的 HTTPS 地址');
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('当前浏览器不支持摄像头访问');
+      }
+
+      // Reuse the shared camera constraints so a saved USB deviceId or
+      // front/rear facing preference is identical to the main camera page.
+      const constraints = localVideoConstraints(camera);
+      faceCompareStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const track = faceCompareStream.getVideoTracks()[0];
+      if (!track) throw new Error('设置中的摄像头没有提供视频画面');
+
+      const requestedDevice = String(camera.device_id || '').trim();
+      if (requestedDevice && requestedDevice !== 'user' && requestedDevice !== 'environment') {
+        const actualDevice = track.getSettings?.().deviceId || '';
+        if (actualDevice && actualDevice !== requestedDevice) {
+          throw new Error('浏览器打开的设备与设置中选择的 USB 摄像头不一致，已停止拍摄，请重新检测并保存设备');
+        }
+      }
+
+      image.onload = null;
+      image.onerror = null;
+      image.removeAttribute('src');
+      image.classList.add('hidden');
+      video.classList.remove('hidden');
+      video.srcObject = faceCompareStream;
+      await video.play();
+      source.textContent = '当前使用：' + (camera.name || '当前访问设备摄像头') +
+        (track.label ? ' · ' + track.label : '');
+    } else {
+      const cameraID = Number(camera.id || 0);
+      if (!cameraID) throw new Error('设置中的默认摄像头没有有效设备编号，请到设置中重新保存');
+
+      // Server USB, network and Camera Agent sources are streamed by FaceSign.
+      // The preview and captured still both use the same saved camera ID.
+      video.pause();
+      video.srcObject = null;
+      video.classList.add('hidden');
+      image.classList.remove('hidden');
+      await waitForFaceCompareCameraImage(
+        image,
+        '/api/cameras/' + cameraID + '/stream?t=' + Date.now()
+      );
+      source.textContent = '当前使用：' + (camera.name || '设置中的默认摄像头') + ' · FaceSign 服务端画面';
+    }
+
     $('#faceCompareCameraWrap').classList.remove('hidden');
     $('#faceCompareCapture').disabled = false;
     $('#faceCompareCloseCamera').disabled = false;
-    $('#faceCompareOpenCamera').disabled = true;
   } catch (error) {
     stopFaceCompareCamera();
-    toast('无法打开摄像头：' + (error.message || error));
+    toast('无法打开设置中的默认摄像头：' + (error.message || error));
   }
 }
 
@@ -79,32 +148,62 @@ function stopFaceCompareCamera() {
     faceCompareStream = null;
   }
   const video = $('#faceCompareCamera');
-  if (video) video.srcObject = null;
+  if (video) {
+    video.pause();
+    video.srcObject = null;
+    video.classList.remove('hidden');
+  }
+  const image = $('#faceCompareCameraImage');
+  if (image) {
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute('src');
+    image.classList.add('hidden');
+  }
+  const source = $('#faceCompareCameraSource');
+  if (source) source.textContent = '摄像头将与设置中的默认设备保持一致。';
+  faceCompareCameraConfig = null;
   $('#faceCompareCameraWrap').classList.add('hidden');
   $('#faceCompareCameraModal').classList.add('hidden');
+  $('#faceCompareCapture').disabled = true;
+  $('#faceCompareOpenCamera').disabled = false;
 }
 
 async function captureFaceComparePhoto() {
-  const video = $('#faceCompareCamera');
-  if (!video || !video.videoWidth || !video.videoHeight) {
-    toast('摄像头尚未准备好，请稍候');
+  const camera = faceCompareCameraConfig;
+  if (!camera) {
+    toast('尚未连接设置中的默认摄像头');
     return;
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  const context = canvas.getContext('2d');
-  context.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-  if (!blob) {
-    toast('拍照失败，请重试');
-    return;
+  const button = $('#faceCompareCapture');
+  button.disabled = true;
+  try {
+    let blob = null;
+    if (camera.kind === 'browser') {
+      const video = $('#faceCompareCamera');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        throw new Error('摄像头尚未准备好，请稍候');
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    } else {
+      // Read one JPEG frame from the same server-side camera that supplies
+      // the live preview; do not open a second, unrelated browser camera.
+      blob = await fetchCameraFrameBlob(camera.id);
+    }
+    if (!blob) throw new Error('拍照失败，请重试');
+
+    stopFaceCompareCamera();
+    setFaceComparePhoto(blob);
+    toast('照片已拍摄，可以开始比对');
+  } catch (error) {
+    button.disabled = false;
+    toast('拍摄失败：' + (error.message || error));
   }
-  stopFaceCompareCamera();
-  $('#faceCompareCapture').disabled = true;
-  $('#faceCompareOpenCamera').disabled = false;
-  setFaceComparePhoto(blob);
-  toast('照片已拍摄，可以开始比对');
 }
 
 function renderFaceCompareResult(result) {
