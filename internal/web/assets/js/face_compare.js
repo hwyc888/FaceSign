@@ -2,6 +2,8 @@ let faceCompareBlob = null;
 let faceComparePreviewURL = '';
 let faceCompareStream = null;
 let faceCompareCameraConfig = null;
+let faceCompareCameraGeneration = 0;
+let faceCompareCameraImageWaitCancel = null;
 
 function setFaceComparePhoto(blob) {
   faceCompareBlob = blob || null;
@@ -53,23 +55,31 @@ $('#faceCompareRemove').addEventListener('click', () => setFaceComparePhoto(null
 function waitForFaceCompareCameraImage(image, url) {
   return new Promise((resolve, reject) => {
     let settled = false;
+    let cancel = null;
     const finish = error => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       image.onload = null;
       image.onerror = null;
+      if (faceCompareCameraImageWaitCancel === cancel) faceCompareCameraImageWaitCancel = null;
       if (error) reject(error);
       else resolve();
     };
+    cancel = () => {
+      const error = new Error('摄像头连接已取消');
+      error.name = 'AbortError';
+      finish(error);
+    };
+    faceCompareCameraImageWaitCancel = cancel;
     const timer = setTimeout(() => finish(new Error('等待设置中的摄像头画面超时，请检查摄像头连接状态')), 15000);
     image.onload = () => finish();
     image.onerror = () => finish(new Error('设置中的摄像头没有返回可用画面'));
     image.src = url;
   });
 }
-
 async function openFaceCompareCamera() {
+  const generation = ++faceCompareCameraGeneration;
   const openButton = $('#faceCompareOpenCamera');
   openButton.disabled = true;
   $('#faceCompareCapture').disabled = true;
@@ -78,6 +88,7 @@ async function openFaceCompareCamera() {
   try {
     // Use exactly the same saved default camera as check-in and enrollment.
     faceCompareCameraConfig = await preferredCamera();
+    if (generation !== faceCompareCameraGeneration) return;
     const camera = faceCompareCameraConfig;
     const source = $('#faceCompareCameraSource');
     const video = $('#faceCompareCamera');
@@ -95,7 +106,12 @@ async function openFaceCompareCamera() {
       // Reuse the shared camera constraints so a saved USB deviceId or
       // front/rear facing preference is identical to the main camera page.
       const constraints = localVideoConstraints(camera);
-      faceCompareStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const opened = await navigator.mediaDevices.getUserMedia(constraints);
+      if (generation !== faceCompareCameraGeneration) {
+        opened.getTracks().forEach(track => track.stop());
+        return;
+      }
+      faceCompareStream = opened;
       const track = faceCompareStream.getVideoTracks()[0];
       if (!track) throw new Error('设置中的摄像头没有提供视频画面');
 
@@ -114,6 +130,7 @@ async function openFaceCompareCamera() {
       video.classList.remove('hidden');
       video.srcObject = faceCompareStream;
       await video.play();
+      if (generation !== faceCompareCameraGeneration) return;
       source.textContent = '当前使用：' + (camera.name || '当前访问设备摄像头') +
         (track.label ? ' · ' + track.label : '');
     } else {
@@ -130,6 +147,7 @@ async function openFaceCompareCamera() {
         image,
         '/api/cameras/' + cameraID + '/stream?t=' + Date.now()
       );
+      if (generation !== faceCompareCameraGeneration) return;
       source.textContent = '当前使用：' + (camera.name || '设置中的默认摄像头') + ' · FaceSign 服务端画面';
     }
 
@@ -137,12 +155,15 @@ async function openFaceCompareCamera() {
     $('#faceCompareCapture').disabled = false;
     $('#faceCompareCloseCamera').disabled = false;
   } catch (error) {
+    if (error?.name === 'AbortError' || generation !== faceCompareCameraGeneration) return;
     stopFaceCompareCamera();
     toast('无法打开设置中的默认摄像头：' + (error.message || error));
   }
 }
 
 function stopFaceCompareCamera() {
+  faceCompareCameraGeneration++;
+  if (faceCompareCameraImageWaitCancel) faceCompareCameraImageWaitCancel();
   if (faceCompareStream) {
     faceCompareStream.getTracks().forEach(track => track.stop());
     faceCompareStream = null;
