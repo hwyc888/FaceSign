@@ -157,12 +157,12 @@ func TestFactoryResetAllowsDelegatedAdmin(t *testing.T) {
 	}
 
 	s := &Server{
-		store: st,
-		tracker: newRecognitionTracker(),
+		store:         st,
+		tracker:       newRecognitionTracker(),
 		personTracker: newPersonTracker(),
 	}
 	body, err := json.Marshal(map[string]string{
-		"password": delegatedPassword,
+		"password":     delegatedPassword,
 		"confirmation": factoryResetConfirmation,
 	})
 	if err != nil {
