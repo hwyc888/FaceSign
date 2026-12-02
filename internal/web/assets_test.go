@@ -1985,6 +1985,7 @@ func TestFaceCompareUsesConfiguredDefaultCamera(t *testing.T) {
 	html := string(htmlData)
 	for _, want := range []string{
 		`id="faceCompareCameraSource"`,
+		`class="muted compact face-compare-camera-source"`,
 		`id="faceCompareCameraImage"`,
 		`摄像头将与设置中的默认设备保持一致`,
 	} {
