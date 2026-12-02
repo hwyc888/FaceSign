@@ -1975,3 +1975,57 @@ func TestFactoryResetUIIsAdminOnlyAndRequiresExplicitConfirmation(t *testing.T) 
 		t.Fatal("factory reset client guard must allow every administrator")
 	}
 }
+
+
+func TestFaceCompareUsesConfiguredDefaultCamera(t *testing.T) {
+	htmlData, err := assets.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(htmlData)
+	for _, want := range []string{
+		`id="faceCompareCameraSource"`,
+		`id="faceCompareCameraImage"`,
+		`摄像头将与设置中的默认设备保持一致`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("face comparison configured camera UI missing %q", want)
+		}
+	}
+
+	cameraScriptData, err := assets.ReadFile("assets/js/camera.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cameraScript := string(cameraScriptData)
+	if !strings.Contains(cameraScript, "async function preferredCamera()") ||
+		!strings.Contains(cameraScript, "function localVideoConstraints(camera)") {
+		t.Fatal("face comparison must share the main camera preference and constraint helpers")
+	}
+
+	compareScriptData, err := assets.ReadFile("assets/js/face_compare.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	compareScript := string(compareScriptData)
+	for _, want := range []string{
+		"await preferredCamera()",
+		"localVideoConstraints(camera)",
+		"/api/cameras/' + cameraID + '/stream",
+		"fetchCameraFrameBlob(camera.id)",
+		"camera.device_id",
+	} {
+		if !strings.Contains(compareScript, want) {
+			t.Fatalf("face comparison does not use the configured camera correctly: missing %q", want)
+		}
+	}
+	if strings.Contains(compareScript, "facingMode: 'user'") {
+		t.Fatal("face comparison must not hardcode the front camera independently of settings")
+	}
+
+	cameraScriptIndex := strings.Index(html, `<script src="/js/camera.js"></script>`)
+	compareScriptIndex := strings.Index(html, `<script src="/js/face_compare.js"></script>`)
+	if cameraScriptIndex < 0 || compareScriptIndex < 0 || cameraScriptIndex >= compareScriptIndex {
+		t.Fatal("shared camera helpers must load before the face comparison module")
+	}
+}
