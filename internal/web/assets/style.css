@@ -973,7 +973,8 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
 .face-compare-camera-actions{display:flex;gap:8px;flex-wrap:wrap}
 .face-compare-camera-actions button{font-size:12px;padding:8px 10px}
 .face-compare-camera-wrap{margin-top:12px;overflow:hidden;border-radius:12px;background:#0b1220}
-.face-compare-camera-wrap video{display:block;width:100%;max-height:360px;object-fit:contain}
+.face-compare-camera-wrap video,.face-compare-camera-wrap img{display:block;width:100%;max-height:360px;object-fit:contain}
+.face-compare-camera-source{margin-top:6px;overflow-wrap:anywhere}
 .face-compare-submit{width:100%;margin-top:16px}
 .face-compare-privacy{font-size:11px;line-height:1.6;margin-top:12px}
 .face-compare-empty{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8a96a8;text-align:center}
