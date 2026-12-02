@@ -32,9 +32,6 @@ func TestFrontendModulesAreEmbedded(t *testing.T) {
 		if err != nil { t.Fatalf("read %s: %v", path, err) }
 		if len(data) == 0 { t.Fatalf("%s is empty", path) }
 	}
-	if strings.Contains(resetScript, "currentUser.is_primary_admin") {
-		t.Fatal("factory reset client guard must allow every administrator")
-	}
 }
 
 func TestClassActionSelectorsUseQuerySelectorAll(t *testing.T) {
@@ -1973,5 +1970,8 @@ func TestFactoryResetUIIsAdminOnlyAndRequiresExplicitConfirmation(t *testing.T) 
 		if !strings.Contains(resetScript, want) {
 			t.Fatalf("factory reset confirmation flow missing %q", want)
 		}
+	}
+	if strings.Contains(resetScript, "currentUser.is_primary_admin") {
+		t.Fatal("factory reset client guard must allow every administrator")
 	}
 }
