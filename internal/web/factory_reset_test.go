@@ -148,7 +148,10 @@ func TestFactoryResetAllowsDelegatedAdmin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	delegated, err := st.SetUserAdminRole(ctx, primary.ID, createdDelegated.ID, true)
+	if _, err := st.SetUserAdminRole(ctx, primary.ID, createdDelegated.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	delegated, err := st.UserByUsername(ctx, createdDelegated.Username)
 	if err != nil {
 		t.Fatal(err)
 	}
