@@ -17,8 +17,8 @@ func (s *Server) factoryReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := authUser(r)
-	if !user.IsAdmin || !user.IsPrimaryAdmin {
-		writeError(w, http.StatusForbidden, errors.New("只有首个管理员可以恢复出厂设置"))
+	if !user.IsAdmin {
+		writeError(w, http.StatusForbidden, errors.New("只有管理员可以恢复出厂设置"))
 		return
 	}
 

@@ -1919,20 +1919,21 @@ func TestFirstEnrollmentOffersImmediateMultiAngleCapture(t *testing.T) {
 }
 
 
-func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *testing.T) {
+func TestFactoryResetUIIsAdminOnlyAndRequiresExplicitConfirmation(t *testing.T) {
 	indexData, err := assets.ReadFile("assets/index.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	html := string(indexData)
 	for _, want := range []string{
-		`data-primary-admin-only`,
+		`data-admin-only`,
 		`id="openFactoryReset"`,
 		`id="factoryResetModal"`,
 		`id="factoryResetPassword"`,
 		`id="factoryResetPhrase"`,
 		`id="confirmFactoryReset"`,
 		"清空本系统保存的学校业务数据和全部账号",
+		"所有已授权管理员均可执行",
 		"模型文件",
 		"HTTPS 证书",
 		`/js/factory_reset.js`,
@@ -1947,10 +1948,11 @@ func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *test
 		t.Fatal(err)
 	}
 	authScript := string(authData)
-	if !strings.Contains(authScript, `$('[data-admin-only]')`) ||
-		!strings.Contains(authScript, "element.dataset?.primaryAdminOnly === 'true'") ||
-		!strings.Contains(authScript, "currentUser.is_primary_admin") {
-		t.Fatal("factory reset controls must be restricted to the primary administrator")
+	if !strings.Contains(authScript, `$('[data-admin-only]')`) {
+		t.Fatal("factory reset controls must use the administrator-only UI permission")
+	}
+	if strings.Contains(html, `data-primary-admin-only`) {
+		t.Fatal("factory reset must not be restricted to the primary administrator")
 	}
 
 	resetData, err := assets.ReadFile("assets/js/factory_reset.js")
@@ -1959,7 +1961,8 @@ func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *test
 	}
 	resetScript := string(resetData)
 	for _, want := range []string{
-		"currentUser.is_primary_admin",
+		"currentUser.is_admin",
+		"只有管理员可以恢复出厂设置",
 		"恢复出厂设置",
 		"api('/api/factory-reset'",
 		"window.location.reload()",
@@ -1967,5 +1970,8 @@ func TestFactoryResetUIIsPrimaryAdminOnlyAndRequiresExplicitConfirmation(t *test
 		if !strings.Contains(resetScript, want) {
 			t.Fatalf("factory reset confirmation flow missing %q", want)
 		}
+	}
+	if strings.Contains(resetScript, "currentUser.is_primary_admin") {
+		t.Fatal("factory reset client guard must allow every administrator")
 	}
 }

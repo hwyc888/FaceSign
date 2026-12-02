@@ -15,7 +15,7 @@ import (
 	"github.com/hwyc888/FaceSign/internal/store"
 )
 
-func TestFactoryResetRequiresPrimaryAdminPasswordAndExactConfirmation(t *testing.T) {
+func TestFactoryResetRequiresAdminPasswordAndExactConfirmation(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(filepath.Join(t.TempDir(), "factory-reset-api.db"))
 	if err != nil {
@@ -113,5 +113,82 @@ func TestFactoryResetRequiresPrimaryAdminPasswordAndExactConfirmation(t *testing
 	}
 	if _, err := st.CreateInitialAdmin(ctx, "new-primary-admin", "new-hash"); err != nil {
 		t.Fatalf("initial admin setup should be available after reset: %v", err)
+	}
+}
+
+
+func TestFactoryResetAllowsDelegatedAdmin(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(t.TempDir(), "factory-reset-delegated-admin.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	primaryPassword := "primary-admin-password"
+	primaryHash, err := bcrypt.GenerateFromPassword([]byte(primaryPassword), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createdPrimary, err := st.CreateInitialAdmin(ctx, "primary-admin", string(primaryHash))
+	if err != nil {
+		t.Fatal(err)
+	}
+	primary, err := st.UserByUsername(ctx, createdPrimary.Username)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	delegatedPassword := "delegated-admin-password"
+	delegatedHash, err := bcrypt.GenerateFromPassword([]byte(delegatedPassword), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createdDelegated, err := st.CreateUser(ctx, "delegated-admin", string(delegatedHash), store.User{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SetUserAdminRole(ctx, primary.ID, createdDelegated.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	delegated, err := st.UserByUsername(ctx, createdDelegated.Username)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !delegated.IsAdmin || delegated.IsPrimaryAdmin {
+		t.Fatalf("test account must be a delegated administrator: %#v", delegated)
+	}
+
+	s := &Server{
+		store:         st,
+		tracker:       newRecognitionTracker(),
+		personTracker: newPersonTracker(),
+	}
+	body, err := json.Marshal(map[string]string{
+		"password":     delegatedPassword,
+		"confirmation": factoryResetConfirmation,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/factory-reset", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+
+	s.factoryReset(rec, requestAsUser(req, delegated))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("delegated admin factory reset status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"setup_required":true`) {
+		t.Fatalf("factory reset response should require first-admin setup: %s", rec.Body.String())
+	}
+	if count, err := st.UserCount(ctx); err != nil || count != 0 {
+		t.Fatalf("delegated admin factory reset should clear all accounts: count=%d err=%v", count, err)
+	}
+	if len(rec.Result().Cookies()) == 0 || rec.Result().Cookies()[0].MaxAge >= 0 {
+		t.Fatalf("factory reset should clear the delegated administrator session: %#v", rec.Result().Cookies())
+	}
+	if _, err := st.CreateInitialAdmin(ctx, "new-primary-admin", "new-hash"); err != nil {
+		t.Fatalf("initial admin setup should be available after delegated-admin reset: %v", err)
 	}
 }
