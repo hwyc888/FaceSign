@@ -1224,11 +1224,13 @@
         <div>
           <h2 id="faceCompareCameraTitle">现场拍摄</h2>
           <p>调整好人脸位置后拍摄，照片将用于本次人脸库比对。</p>
+          <p id="faceCompareCameraSource" class="muted compact">摄像头将与设置中的默认设备保持一致。</p>
         </div>
         <button id="faceCompareCloseCamera" type="button" class="icon-button" aria-label="关闭摄像头">×</button>
       </div>
       <div class="face-compare-camera-wrap" id="faceCompareCameraWrap">
         <video id="faceCompareCamera" autoplay playsinline muted></video>
+        <img id="faceCompareCameraImage" class="hidden" alt="设置中的默认摄像头实时画面">
       </div>
       <div class="face-compare-camera-modal-actions">
         <span>请确保画面中只有一张清晰正脸</span>
