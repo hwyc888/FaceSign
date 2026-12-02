@@ -87,9 +87,9 @@ async function openFaceCompareCamera() {
 
   try {
     // Use exactly the same saved default camera as check-in and enrollment.
-    faceCompareCameraConfig = await preferredCamera();
+    const camera = await preferredCamera();
     if (generation !== faceCompareCameraGeneration) return;
-    const camera = faceCompareCameraConfig;
+    faceCompareCameraConfig = camera;
     const source = $('#faceCompareCameraSource');
     const video = $('#faceCompareCamera');
     const image = $('#faceCompareCameraImage');
