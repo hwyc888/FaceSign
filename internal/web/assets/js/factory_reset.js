@@ -21,8 +21,8 @@ if (factoryResetOpenButton && factoryResetForm) {
     const password = $('#factoryResetPassword').value;
     const confirmation = $('#factoryResetPhrase').value.trim();
 
-    if (!currentUser || !currentUser.is_primary_admin) {
-      error.textContent = '只有首个管理员可以恢复出厂设置。';
+    if (!currentUser || !currentUser.is_admin) {
+      error.textContent = '只有管理员可以恢复出厂设置。';
       error.classList.remove('hidden');
       return;
     }
@@ -32,7 +32,7 @@ if (factoryResetOpenButton && factoryResetForm) {
       return;
     }
     if (!password) {
-      error.textContent = '请输入首个管理员当前密码。';
+      error.textContent = '请输入当前管理员密码。';
       error.classList.remove('hidden');
       return;
     }
