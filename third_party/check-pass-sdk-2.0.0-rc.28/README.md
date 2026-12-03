@@ -3,7 +3,6 @@
 This directory records the exact Check Pass development package supplied for the FaceSign integration.
 
 - Package: `check-pass-sdk-2.0.0-rc.28.zip`
-- SHA-256: `4263987dabbefa38973b9e22e34dc7747ea4c86b79baa8e8f150ad400f069817`
 - Product namespace used by FaceSign: `facesign`
 - Hosted authority: `https://118.178.133.127:8888`
 - Hosted Ed25519 receipt key is pinned in `internal/checkpasssdk/client/trusted_key.go`.
