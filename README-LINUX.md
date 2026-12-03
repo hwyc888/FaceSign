@@ -4,7 +4,7 @@ This release provides native package-manager archives for the current Linux dist
 
 | Distribution family | Package | Tested target versions |
 |---|---|---|
-| Debian / Ubuntu | `.deb` | Debian 12/13, Ubuntu 22.04/24.04 |
+| Debian / Ubuntu | `.deb` | Debian 12/13, Ubuntu 22.04/24.04/26.04 |
 | RHEL-compatible / Fedora | `.rpm` | Rocky Linux 9/10, AlmaLinux 10, Fedora 45 |
 | Alpine Linux | `.apk` | Alpine 3.23/3.24 |
 
@@ -26,11 +26,11 @@ sudo apt install ./facesign_*_amd64.deb
 sudo dnf install ./facesign-*.x86_64.rpm
 ```
 
-The RPM declares glibc, libstdc++, libgomp, Bash, curl and CA certificate dependencies. FFmpeg is recommended separately where available; some RHEL-compatible repositories require an approved third-party FFmpeg repository.
+The RPM declares glibc, libatomic, libstdc++, libgomp, Bash, curl and CA certificate dependencies. FFmpeg is recommended separately where available; some RHEL-compatible repositories require an approved third-party FFmpeg repository.
 
 ### Alpine Linux
 
-The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, so the package declares **gcompat** as its glibc ABI compatibility layer, along with libstdc++, libgcc and libgomp. This is a compatibility package, not a native musl build of ONNX Runtime.
+The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, so the package declares **gcompat** as its glibc ABI compatibility layer, along with libatomic, libstdc++, libgcc and libgomp. This is a compatibility package, not a native musl build of ONNX Runtime.
 
 For an unsigned CI test package:
 
