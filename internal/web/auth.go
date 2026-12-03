@@ -276,6 +276,7 @@ func requestIsLoopback(r *http.Request) bool {
 func isPublicAPIPath(path string) bool {
 	switch path {
 	case "/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/logout",
+		"/api/license/status", "/api/license/activate", "/api/license/check", "/api/license/forget",
 		"/api/health", "/api/version", "/api/camera-agents/frame":
 		return true
 	default:
