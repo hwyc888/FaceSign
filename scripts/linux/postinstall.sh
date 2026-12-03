@@ -1,6 +1,24 @@
 #!/bin/sh
 set -eu
 
+# Minimal Linux installations such as Alpine may not have a machine-id.
+# Create one once so Check Pass can derive a stable installation fingerprint.
+if [ ! -s /etc/machine-id ]; then
+  machine_id="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+  case "$machine_id" in
+    *[!0-9a-f]*|'')
+      echo "Unable to generate a valid Linux machine-id." >&2
+      exit 1
+      ;;
+  esac
+  if [ "${#machine_id}" -ne 32 ]; then
+    echo "Generated Linux machine-id has an invalid length." >&2
+    exit 1
+  fi
+  printf '%s\n' "$machine_id" > /etc/machine-id
+  chmod 0444 /etc/machine-id
+fi
+
 # The FaceSign binary is linked with /lib64/ld-linux-x86-64.so.2.
 # sgerrand's Alpine glibc package exposes the loader under /lib instead.
 if [ -d /usr/glibc-compat/lib ] && [ -f /usr/glibc-compat/lib/ld-linux-x86-64.so.2 ]; then

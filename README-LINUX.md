@@ -90,6 +90,8 @@ The sgerrand glibc APK is a third-party compatibility package, not maintained by
 
 The package installs FaceSign under `/opt/facesign` and command wrappers under `/usr/bin`.
 
+On minimal Linux installations where `/etc/machine-id` is missing or empty (including Alpine), the package post-install hook creates a persistent random 32-character machine ID once. Keep this file on the same host: do not delete it or copy it to another server. If an offline authorization request was created on a different host or before the machine ID was initialized, create a new request on this server and have it signed again.
+
 The separately licensed SCRFD/ArcFace weights are not redistributed by this repository. Place the licensed files and checksum manifest here:
 
 - `/opt/facesign/models/by/scrfd_10g.onnx`

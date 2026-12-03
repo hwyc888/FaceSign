@@ -258,18 +258,36 @@ jobs:
           set -euo pipefail
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" debian:13-slim sh -ec '
             /packages/install-deb.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
             ldd /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:10 sh -ec '
             /packages/install-rpm.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
             ldd /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
             /packages/install-alpine.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
             test -x /lib64/ld-linux-x86-64.so.2
             test -f /usr/glibc-compat/lib/libresolv.so.2
             test -f /opt/facesign/libstdc++.so.6
