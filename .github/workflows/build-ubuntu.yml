@@ -191,7 +191,10 @@ jobs:
           done
           for image in alpine:3.23 alpine:3.24; do
             docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
-              apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
+              apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+              curl -fL --retry 3 --retry-all-errors https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub -o /etc/apk/keys/sgerrand.rsa.pub
+              curl -fL --retry 3 --retry-all-errors https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk -o /tmp/glibc-2.35-r1.apk
+              apk add --no-cache /tmp/glibc-2.35-r1.apk
               ldd /app/FaceSign
               ldd /app/libonnxruntime.so.1.26.0
               LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
@@ -210,6 +213,14 @@ jobs:
           chmod 755 dist/scripts/linux/* scripts/linux/*
           rm -f dist/onnx-runtime-smoke.test
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
+          # Official Microsoft ONNX Runtime binaries require glibc. Alpine's
+          # gcompat alone is insufficient; bundle the signed sgerrand glibc APK.
+          curl -fL --retry 3 --retry-all-errors \
+            https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk \
+            -o linux-packages/glibc-2.35-r1.apk
+          curl -fL --retry 3 --retry-all-errors \
+            https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub \
+            -o linux-packages/sgerrand.rsa.pub
           nfpm package --config nfpm.yaml --packager deb --target linux-packages
           nfpm package --config nfpm.yaml --packager rpm --target linux-packages
           nfpm package --config nfpm.yaml --packager apk --target linux-packages
@@ -237,9 +248,12 @@ jobs:
             facesign --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
-            apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
-            apk add --allow-untrusted /packages/*.apk
+            apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+            install -m 0644 /packages/sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
+            apk add --no-cache /packages/glibc-2.35-r1.apk
+            apk add --allow-untrusted /packages/facesign-*.apk
             ldd /opt/facesign/FaceSign
+            ldd /opt/facesign/libonnxruntime.so.1.26.0
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
           '
