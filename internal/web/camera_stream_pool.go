@@ -482,8 +482,17 @@ func (s *Server) stopAllNetworkCameraStreams() {
 	}
 }
 
-func (s *Server) Close() {
+func (s *Server) SuspendProtectedWork() {
+	// A lease expiring must stop camera capture and recognition streams, even
+	// when the browser still has an old page open.
 	s.stopAllNetworkCameraStreams()
+	s.cameraAgentMu.Lock()
+	s.cameraAgentFrames = make(map[string]cameraAgentFrame)
+	s.cameraAgentMu.Unlock()
+}
+
+func (s *Server) Close() {
+	s.SuspendProtectedWork()
 }
 
 func (s *Server) networkCameraFrame(ctx context.Context, camera store.Camera) ([]byte, int, int, string, error) {
