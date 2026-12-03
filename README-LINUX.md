@@ -30,13 +30,13 @@ The RPM declares glibc, libatomic, libstdc++, libgomp, Bash, curl and CA certifi
 
 ### Alpine Linux
 
-The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, and requires both **glibc and gcompat**: glibc supplies the GNU C library used by ONNX Runtime, while gcompat supplies Alpine compatibility symbols such as `libresolv.so.2` used by the FaceSign executable. Neither package alone is sufficient. The artifact therefore includes the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand; the FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime.
+The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, so this package installs the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand. Do not install `gcompat` alongside sgerrand glibc: both packages provide overlapping dynamic-loader paths, and Alpine's package manager rejects the conflicting `/lib/ld-linux-x86-64.so.2` file. The FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime.
 
 Install the sgerrand signing key, the bundled glibc runtime, then the unsigned FaceSign package:
 
 ```sh
 sudo install -m 0644 ./sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
-sudo apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
+sudo apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
 sudo apk add ./glibc-2.35-r1.apk
 sudo apk add --allow-untrusted ./facesign-*.apk
 ```
@@ -75,7 +75,7 @@ For a portable archive instead of a native package, use `scripts/linux/install-d
 
 ## Alpine compatibility note
 
-Official ONNX Runtime Linux CPU binaries are glibc-targeted. Alpine's `gcompat` provides a glibc compatibility layer for musl-based systems. The Alpine artifact is published only if the CI container test successfully loads the packaged ONNX Runtime and executes the real Silent-Face model. If that test fails, the Alpine package must not be treated as supported; use a glibc distribution until a native musl ONNX Runtime build is available.
+Official ONNX Runtime Linux CPU binaries are glibc-targeted. `gcompat` alone does not provide all glibc symbols required by the official ONNX Runtime, and installing it alongside sgerrand glibc conflicts over the dynamic-loader path. The Alpine artifact uses the signed sgerrand glibc APK and is published only if CI tests on Alpine 3.23 and 3.24 successfully load the packaged runtime and execute the real Silent-Face model. If those tests fail, do not treat Alpine as supported; use a glibc distribution until a native musl ONNX Runtime build is available.
 
 ## Build validation
 

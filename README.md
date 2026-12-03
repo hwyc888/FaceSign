@@ -65,6 +65,6 @@ Windows CI runs Go tests, vet, builds the Windows x64 executables, validates the
 
 ## Linux deployment
 
-Native AMD64 `.deb`, `.rpm`, and `.apk` packages and dependency notes: see [README-LINUX.md](README-LINUX.md). The Alpine package uses the `gcompat` glibc compatibility layer and is published only after the Alpine ONNX Runtime smoke test passes.
+Native AMD64 `.deb`, `.rpm`, and `.apk` packages and dependency notes: see [README-LINUX.md](README-LINUX.md). The Alpine package uses the signed sgerrand `glibc` compatibility runtime (not `gcompat`) and is published only after Alpine ONNX Runtime smoke tests pass.
 
 Ubuntu-specific process scripts: see [README-UBUNTU.md](README-UBUNTU.md).
