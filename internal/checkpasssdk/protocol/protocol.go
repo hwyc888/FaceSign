@@ -83,8 +83,7 @@ func RequestMessage(request Request) []byte {
 		Operation   Operation `json:"operation"`
 	}{request.ChallengeID, request.Operation}
 	encoded, _ := json.Marshal(unsigned)
-	return append([]byte("check-pass/device-proof/v2
-"), encoded...)
+	return append([]byte("check-pass/device-proof/v2\n"), encoded...)
 }
 
 func SignRequest(privateKey ed25519.PrivateKey, challenge Challenge, operation Operation) Request {
@@ -118,8 +117,7 @@ func SignReceiptWithSigner(signer crypto.Signer, request Request, result Session
 		return SignedReceipt{}, err
 	}
 	payload, _ := json.Marshal(Receipt{Version: Version, RequestHash: Hash(RequestMessage(request)), Result: result})
-	message := append([]byte("check-pass/server-receipt/v2
-"), payload...)
+	message := append([]byte("check-pass/server-receipt/v2\n"), payload...)
 	signature, err := signer.Sign(rand.Reader, message, crypto.Hash(0))
 	if err != nil {
 		return SignedReceipt{}, err
@@ -136,8 +134,7 @@ func VerifyReceipt(publicKey ed25519.PublicKey, request Request, signed SignedRe
 		return SessionResult{}, errors.New("回执载荷无效")
 	}
 	signature, err := Decode(signed.Signature, ed25519.SignatureSize)
-	message := append([]byte("check-pass/server-receipt/v2
-"), payload...)
+	message := append([]byte("check-pass/server-receipt/v2\n"), payload...)
 	if err != nil || !ed25519.Verify(publicKey, message, signature) {
 		return SessionResult{}, errors.New("服务器签名无效")
 	}
