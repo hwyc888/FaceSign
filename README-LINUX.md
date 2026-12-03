@@ -30,13 +30,13 @@ The RPM declares glibc, libatomic, libstdc++, libgomp, Bash, curl and CA certifi
 
 ### Alpine Linux
 
-The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, and **gcompat alone is insufficient** for the ONNX Runtime binary. The artifact therefore includes the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand; the FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime.
+The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, and requires both **glibc and gcompat**: glibc supplies the GNU C library used by ONNX Runtime, while gcompat supplies Alpine compatibility symbols such as `libresolv.so.2` used by the FaceSign executable. Neither package alone is sufficient. The artifact therefore includes the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand; the FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime.
 
 Install the sgerrand signing key, the bundled glibc runtime, then the unsigned FaceSign package:
 
 ```sh
 sudo install -m 0644 ./sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
-sudo apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+sudo apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
 sudo apk add ./glibc-2.35-r1.apk
 sudo apk add --allow-untrusted ./facesign-*.apk
 ```
