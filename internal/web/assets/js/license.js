@@ -34,13 +34,16 @@
   function render(status) {
     if (status.remembered) rememberInput.checked = true;
     if (status.allowed) {
+      const warning = status.message || (!status.remembered ? '本次授权未保存认证码，关闭软件后需要重新输入。' : '');
       show(
         '授权有效\\n授权类型：' + (status.license_mode || '在线授权') +
         '\\n到期时间：' + formatExpiry(status.expires_at) +
+        (warning ? '\\n提示：' + warning : '') +
         '\\n正在打开 FaceSign…',
         'ok'
       );
-      window.location.replace('/');
+      if (warning) window.setTimeout(() => window.location.replace('/'), 1800);
+      else window.location.replace('/');
       return;
     }
     const lines = [status.message || '尚未激活，请输入管理员提供的认证码。'];
