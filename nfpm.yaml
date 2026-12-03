@@ -37,6 +37,7 @@ overrides:
   deb:
     depends:
       - libc6
+      - libatomic1
       - libstdc++6
       - libgomp1
       - bash
@@ -47,6 +48,7 @@ overrides:
   rpm:
     depends:
       - glibc
+      - libatomic
       - libstdc++
       - libgomp
       - bash
@@ -58,6 +60,7 @@ overrides:
     depends:
       - gcompat
       - libstdc++
+      - libatomic
       - libgcc
       - libgomp
       - bash
