@@ -15,8 +15,11 @@ func prepareOfflineAuth(cfg config, logger *slog.Logger) (guard *client.OfflineG
 	if !cfg.OfflineAuth {
 		return nil, false, fmt.Errorf("FaceSign 必须启用授权检查")
 	}
+	if os.Getenv("FACESIGN_OFFLINE_PUBLIC_KEYS") != "" {
+		return nil, false, fmt.Errorf("禁止通过环境变量替换可信授权公钥；必须使用固定签名公钥")
+	}
 	interactive := !cfg.Background && cfg.OpenBrowser
-	license, err := offlineauth.Open(cfg.DataPath, os.Getenv("FACESIGN_OFFLINE_PUBLIC_KEYS"), cfg.OfflineRequest != "" || interactive)
+	license, err := offlineauth.Open(cfg.DataPath, "", cfg.OfflineRequest != "" || interactive)
 	if err != nil {
 		return nil, false, fmt.Errorf("准备离线授权失败: %w", err)
 	}
