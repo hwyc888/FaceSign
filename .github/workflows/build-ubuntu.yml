@@ -94,8 +94,8 @@ jobs:
                 -o dist/FaceSign ./cmd/facesign
               CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
                 go test -buildvcs=false -c -o linux-onnx-runtime-smoke.test ./internal/liveness
+              chmod 755 dist/FaceSign linux-onnx-runtime-smoke.test
             '
-          chmod 755 dist/FaceSign linux-onnx-runtime-smoke.test
           dist/FaceSign --help >/dev/null
 
       - name: Package runtime models and Ubuntu scripts
