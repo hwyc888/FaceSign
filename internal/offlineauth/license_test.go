@@ -55,11 +55,13 @@ func TestOfflineAuthorizationFlow(t *testing.T) {
 	}))
 	checkStatus := func(expected int) {
 		t.Helper()
-		for _, path := range []string{"/", "/api/auth/login", "/api/settings", "/api/recognize"} {
-			recorder := httptest.NewRecorder()
-			handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
-			if recorder.Code != expected {
-				t.Fatalf("%s: got %d, want %d", path, recorder.Code, expected)
+		for _, method := range []string{http.MethodGet, http.MethodPut} {
+			for _, path := range []string{"/", "/api/auth/login", "/api/settings", "/api/recognize"} {
+				recorder := httptest.NewRecorder()
+				handler.ServeHTTP(recorder, httptest.NewRequest(method, path, nil))
+				if recorder.Code != expected {
+					t.Fatalf("%s %s: got %d, want %d", method, path, recorder.Code, expected)
+				}
 			}
 		}
 	}

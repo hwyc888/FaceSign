@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+DATA_DIR="${FACESIGN_DATA_DIR:-/var/lib/facesign}"
+DB_PATH="${FACESIGN_DB_PATH:-$DATA_DIR/facesign.db}"
+TLS_DIR="${FACESIGN_TLS_DIR:-$DATA_DIR/tls}"
+mkdir -p "$DATA_DIR" "$TLS_DIR"
+export LD_LIBRARY_PATH="/opt/facesign${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec /opt/facesign/FaceSign --data "$DB_PATH" --tls-dir "$TLS_DIR" --assets /opt/facesign "$@"

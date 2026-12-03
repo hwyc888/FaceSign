@@ -43,6 +43,16 @@ function stopStatusRefresh() {
 }
 
 async function showPage(name, options = {}) {
+  if (name === 'settings') {
+    try {
+      // The backend license middleware re-verifies the signed local license.
+      // Do this before making the settings page visible.
+      await api('/api/settings');
+    } catch (error) {
+      toast(error.message || '授权验证失败，无法打开设置');
+      return;
+    }
+  }
   if (name !== 'face-compare' && typeof stopFaceCompareCamera === 'function') stopFaceCompareCamera();
   if (name === 'face-compare' && typeof stopCamera === 'function') await stopCamera().catch(() => {});
   if (name !== 'status') stopStatusRefresh();

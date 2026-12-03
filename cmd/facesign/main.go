@@ -44,6 +44,9 @@ func run(logger *slog.Logger) error {
 	if err != nil || commandOnly {
 		return err
 	}
+	if guard == nil {
+		return errors.New("授权检查未初始化，拒绝启动 FaceSign")
+	}
 
 	tlsIdentity, err := ensureTLSIdentity(cfg.TLSDir, cfg.TLSHosts)
 	if err != nil {
