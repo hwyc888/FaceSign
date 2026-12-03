@@ -31,6 +31,9 @@ func checkCardKeyPermissions(information os.FileInfo) error {
 }
 
 func secureDirectory(path string) error {
+	if err := os.Chmod(path, 0700); err != nil {
+		return err
+	}
 	information, err := os.Lstat(path)
 	if err != nil {
 		return err
