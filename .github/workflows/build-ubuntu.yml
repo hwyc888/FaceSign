@@ -183,7 +183,7 @@ jobs:
           done
           for image in rockylinux:9 rockylinux:10 almalinux:10 fedora:45; do
             docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
-              dnf install -y bash ca-certificates curl libatomic libstdc++ libgomp
+              dnf install -y bash ca-certificates curl-minimal libatomic libstdc++ libgomp
               ldd /app/FaceSign
               ldd /app/libonnxruntime.so.1.26.0
               LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
@@ -230,7 +230,7 @@ jobs:
             facesign --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:10 sh -ec '
-            dnf install -y bash ca-certificates curl libatomic libstdc++ libgomp
+            dnf install -y bash ca-certificates curl-minimal libatomic libstdc++ libgomp
             dnf install -y --setopt=install_weak_deps=False /packages/*.rpm
             ldd /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
