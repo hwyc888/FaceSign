@@ -19,7 +19,7 @@ fi
 install_debian() {
   apt-get update
   DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    bash ca-certificates curl ffmpeg libstdc++6 libgomp1
+    bash ca-certificates curl ffmpeg libatomic1 libstdc++6 libgomp1
 }
 
 install_rpm() {
@@ -32,7 +32,7 @@ install_rpm() {
     echo "Neither dnf nor yum is available." >&2
     exit 1
   fi
-  "$manager" install -y bash ca-certificates curl glibc libstdc++ libgomp
+  "$manager" install -y bash ca-certificates curl glibc libatomic libstdc++ libgomp
   if ! "$manager" install -y ffmpeg-free; then
     echo "FFmpeg is not available from the enabled RPM repositories."
     echo "Install FFmpeg from your approved repository to enable RTSP camera decoding."
@@ -40,7 +40,7 @@ install_rpm() {
 }
 
 install_alpine() {
-  apk add --no-cache bash ca-certificates curl ffmpeg gcompat libgcc libgomp libstdc++
+  apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
 }
 
 install_arch() {
