@@ -58,7 +58,7 @@ overrides:
       - ffmpeg-free
   apk:
     depends:
-      - gcompat
+      - glibc
       - libstdc++
       - libatomic
       - libgcc
