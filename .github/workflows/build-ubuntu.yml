@@ -224,7 +224,7 @@ jobs:
           nfpm package --config nfpm.yaml --packager deb --target linux-packages
           nfpm package --config nfpm.yaml --packager rpm --target linux-packages
           nfpm package --config nfpm.yaml --packager apk --target linux-packages
-          (cd linux-packages && sha256sum *.deb *.rpm *.apk > SHA256SUMS)
+          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub > SHA256SUMS)
           test -n "$(find linux-packages -maxdepth 1 -name '*.deb' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
