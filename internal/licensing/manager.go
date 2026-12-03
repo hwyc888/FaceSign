@@ -174,7 +174,8 @@ func (manager *Manager) Activate(ctx context.Context, key string, remember bool)
 	manager.mu.RUnlock()
 	if current != nil && current.Allowed() && currentKey == key {
 		if _, err := current.Heartbeat(ctx); err == nil && current.Allowed() {
-			return manager.finishActivation(key, remember)
+			_ = manager.finishActivation(key, remember)
+			return nil
 		} else if current.Allowed() {
 			manager.setError(err)
 			return fmt.Errorf("授权服务器暂时无法完成重新验证：%w", err)
