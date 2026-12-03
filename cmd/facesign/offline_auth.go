@@ -11,10 +11,12 @@ import (
 )
 
 func prepareOfflineAuth(cfg config, logger *slog.Logger) (guard *client.OfflineGuard, commandOnly bool, err error) {
-	if !cfg.OfflineAuth && cfg.OfflineRequest == "" && cfg.OfflineImport == "" {
-		return nil, false, nil
+	// Never silently start FaceSign without a Check Pass license.
+	if !cfg.OfflineAuth {
+		return nil, false, fmt.Errorf("FaceSign 必须启用授权检查")
 	}
-	license, err := offlineauth.Open(cfg.DataPath, os.Getenv("FACESIGN_OFFLINE_PUBLIC_KEYS"), cfg.OfflineRequest != "")
+	interactive := !cfg.Background && cfg.OpenBrowser
+	license, err := offlineauth.Open(cfg.DataPath, os.Getenv("FACESIGN_OFFLINE_PUBLIC_KEYS"), cfg.OfflineRequest != "" || interactive)
 	if err != nil {
 		return nil, false, fmt.Errorf("准备离线授权失败: %w", err)
 	}
@@ -40,7 +42,17 @@ func prepareOfflineAuth(cfg config, logger *slog.Logger) (guard *client.OfflineG
 	}
 	grant, err := guard.Check()
 	if err != nil {
-		return nil, false, fmt.Errorf("离线验证失败，请通过 --offline-import 导入有效的授权文件: %w", err)
+		if !interactive {
+			return nil, false, fmt.Errorf("离线验证失败，请通过 --offline-import 导入有效的授权文件: %w", err)
+		}
+		logger.Warn("离线授权需要激活或续期；FaceSign 业务服务尚未启动")
+		if portalErr := awaitOfflineAuthorization(cfg, license, logger); portalErr != nil {
+			return nil, false, fmt.Errorf("授权页面失败: %w", portalErr)
+		}
+		grant, err = guard.Check()
+		if err != nil {
+			return nil, false, fmt.Errorf("新授权验证失败: %w", err)
+		}
 	}
 	logger.Info("离线授权验证通过", "expires", time.Unix(grant.ExpiresAt, 0).Format(time.RFC3339))
 	return guard, false, nil
