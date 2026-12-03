@@ -323,8 +323,14 @@ func (manager *Manager) run(ctx context.Context) {
 			if interval < time.Second {
 				interval = time.Second
 			}
-			if !manager.wait(ctx, interval) {
+			ready, elapsed := manager.waitForTimer(ctx, interval)
+			if !ready {
 				return
+			}
+			if !elapsed {
+				// A key change or successful activation only resets the timer;
+				// it must not trigger a second heartbeat immediately.
+				continue
 			}
 			manager.opMu.Lock()
 			manager.mu.RLock()
@@ -358,6 +364,19 @@ func (manager *Manager) run(ctx context.Context) {
 		if !manager.wait(ctx, retryDelay(manager.Status().Message)) {
 			return
 		}
+	}
+}
+
+func (manager *Manager) waitForTimer(ctx context.Context, delay time.Duration) (ready, elapsed bool) {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false, false
+	case <-manager.wake:
+		return true, false
+	case <-timer.C:
+		return true, true
 	}
 }
 
