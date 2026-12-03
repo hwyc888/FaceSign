@@ -15,6 +15,7 @@ import (
 
 	"github.com/hwyc888/FaceSign/internal/face"
 	"github.com/hwyc888/FaceSign/internal/liveness"
+	"github.com/hwyc888/FaceSign/internal/licensing"
 	"github.com/hwyc888/FaceSign/internal/models"
 	"github.com/hwyc888/FaceSign/internal/offlineauth"
 	"github.com/hwyc888/FaceSign/internal/person"
@@ -43,6 +44,22 @@ func run(logger *slog.Logger) error {
 	guard, commandOnly, err := prepareOfflineAuth(cfg, logger)
 	if err != nil || commandOnly {
 		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var onlineLicense *licensing.Manager
+	if guard == nil {
+		onlineLicense, err = licensing.Open(cfg.DataPath)
+		if err != nil {
+			return fmt.Errorf("准备 Check Pass 在线授权失败: %w", err)
+		}
+		if err := onlineLicense.Start(ctx); err != nil {
+			onlineLicense.Close()
+			return fmt.Errorf("启动 Check Pass 在线授权失败: %w", err)
+		}
+		defer onlineLicense.Close()
 	}
 
 	tlsIdentity, err := ensureTLSIdentity(cfg.TLSDir, cfg.TLSHosts)
@@ -94,6 +111,20 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	if onlineLicense != nil {
+		webServer.SetLicenseManager(onlineLicense)
+		go func() {
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-onlineLicense.Locked():
+					logger.Warn("FaceSign authorization lease expired; camera and recognition work stopped")
+					webServer.SuspendProtectedWork()
+				}
+			}
+		}()
+	}
 	defer webServer.Close()
 
 	appHandler := tlsBootstrapHandler(webServer.Handler(), tlsIdentity.CACertPath)
@@ -126,8 +157,6 @@ func run(logger *slog.Logger) error {
 		defer httpsListener.Close()
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	done := make(chan error, 2)
 	var licenseFailed <-chan error
 	if guard != nil {
