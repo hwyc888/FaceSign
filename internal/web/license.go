@@ -65,7 +65,8 @@ func (s *Server) licenseStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.license == nil {
-		writeError(w, http.StatusServiceUnavailable, errors.New("在线授权管理器未初始化"))
+		// Explicit offline-auth mode is already enforced by offlineauth.Protect.
+		writeJSON(w, http.StatusOK, licensing.Status{Mode: "offline", Allowed: true})
 		return
 	}
 	writeJSON(w, http.StatusOK, s.license.Status())
@@ -105,7 +106,8 @@ func (s *Server) licenseCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.license == nil {
-		writeError(w, http.StatusServiceUnavailable, errors.New("在线授权管理器未初始化"))
+		// The outer offline-auth guard validates the signed .cplic grant.
+		writeJSON(w, http.StatusOK, licensing.Status{Mode: "offline", Allowed: true})
 		return
 	}
 	if err := s.license.CheckEntry(r.Context()); err != nil {
