@@ -34,6 +34,7 @@ jobs:
           command -v gcc
           command -v curl
           command -v unzip
+          command -v docker
           ldconfig -p | grep -q 'libstdc++.so.6'
           ldconfig -p | grep -q 'libgomp.so.1'
 
@@ -45,7 +46,8 @@ jobs:
           go vet ./...
           find internal/web/assets/js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
-          for script in scripts/ubuntu/*.sh; do bash -n "$script"; done
+          for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
+          for script in scripts/linux/facesign scripts/linux/facesign-start scripts/linux/facesign-stop scripts/linux/facesign-status; do sh -n "$script"; done
 
       - name: Download official ONNX Runtime CPU package from NuGet
         run: |
