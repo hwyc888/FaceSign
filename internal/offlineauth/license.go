@@ -61,8 +61,16 @@ func Open(dataPath, publicKeys string, createIdentity bool) (*License, error) {
 	return &License{path: path, hash: hash, key: key, pins: pins}, nil
 }
 
-func (l *License) ExportRequest(path string) error {
+func (l *License) Request() ([]byte, error) {
 	request, err := protocol.CreateOfflineRequest(product, l.hash, l.key)
+	if err != nil {
+		return nil, err
+	}
+	return []byte(request), nil
+}
+
+func (l *License) ExportRequest(path string) error {
+	request, err := l.Request()
 	if err != nil {
 		return err
 	}
@@ -70,7 +78,7 @@ func (l *License) ExportRequest(path string) error {
 	if err != nil {
 		return err
 	}
-	if err := writeAndClose(file, []byte(request)); err != nil {
+	if err := writeAndClose(file, request); err != nil {
 		_ = os.Remove(path)
 		return err
 	}
