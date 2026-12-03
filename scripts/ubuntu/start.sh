@@ -44,7 +44,6 @@ for proc_exe in /proc/[0-9]*/exe; do
   [[ -e "$proc_exe" ]] || continue
   existing_pid="${proc_exe#/proc/}"
   existing_pid="${existing_pid%/exe}"
-  [[ "$existing_pid" == "$" ]] && continue
   existing_exe="$(readlink "$proc_exe" 2>/dev/null || true)"
   if [[ "$existing_exe" == "$FACESIGN_BIN" ]] && kill -0 "$existing_pid" 2>/dev/null; then
     printf '%s\n' "$existing_pid" > "$FACESIGN_PID_FILE"
