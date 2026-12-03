@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 env:
   ORT_VERSION: '1.26.0'
@@ -155,3 +156,36 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+  cleanup-old-runs:
+    needs: build-ubuntu
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep current and previous successful Ubuntu build
+        uses: actions/github-script@v9
+        env:
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const currentRun = context.runId;
+            const workflowPath = process.env.GITHUB_WORKFLOW_REF.split('@')[0];
+            const workflowFile = workflowPath.substring(workflowPath.lastIndexOf('/') + 1);
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: workflowFile, per_page: 100,
+            });
+            const keep = new Set([currentRun]);
+            const previousSuccess = runs
+              .filter(run => run.id !== currentRun && run.status === 'completed' && run.conclusion === 'success')
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+            if (previousSuccess) keep.add(previousSuccess.id);
+            for (const run of runs) {
+              if (run.status !== 'completed' || keep.has(run.id)) continue;
+              try {
+                await github.rest.actions.deleteWorkflowRun({owner, repo, run_id: run.id});
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
