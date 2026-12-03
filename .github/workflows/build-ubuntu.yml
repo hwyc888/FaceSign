@@ -81,11 +81,11 @@ jobs:
             -v "$go_root:/usr/local/go:ro" \
             -w /src debian:11-slim sh -ec '
               rm -f /etc/apt/sources.list.d/*
-              cat > /etc/apt/sources.list <<'APT'
-              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye main
-              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye-updates main
-              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260801T000000Z bullseye-security main
-              APT
+              printf "%s\\n" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye main" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye-updates main" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260801T000000Z bullseye-security main" \
+                > /etc/apt/sources.list
               apt-get -o Acquire::Check-Valid-Until=false update
               apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev git
               export PATH=/usr/local/go/bin:$PATH
