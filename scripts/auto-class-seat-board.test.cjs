@@ -313,3 +313,13 @@ test('configured row label appears above that row seats in both views', () => {
   assert.ok(checkinStart >= 0 && checkinLabel > checkinStart && checkinCells > checkinLabel);
   assert.ok(editorStart >= 0 && editorLabel > editorStart && editorCells > editorLabel);
 });
+
+test('settings page requires a fresh license check before opening', () => {
+  const navigation = fs.readFileSync(path.join(jsDir, 'navigation.js'), 'utf8');
+  const check = navigation.indexOf("await api('/api/license/check', {method: 'POST'})");
+  const activatePage = navigation.indexOf("$('#page-' + name).classList.add('active')", check);
+  assert.ok(check >= 0 && activatePage > check,
+    'settings authorization must finish before the page becomes active');
+  assert.match(navigation, /startLicenseRefresh\(\)/,
+    'the main page must monitor the local authorization lease');
+});
