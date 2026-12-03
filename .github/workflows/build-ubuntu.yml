@@ -90,10 +90,10 @@ jobs:
               apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev git
               export PATH=/usr/local/go/bin:$PATH
               CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
-                go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
+                go build -buildvcs=false -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
                 -o dist/FaceSign ./cmd/facesign
               CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
-                go test -c -o linux-onnx-runtime-smoke.test ./internal/liveness
+                go test -buildvcs=false -c -o linux-onnx-runtime-smoke.test ./internal/liveness
             '
           chmod 755 dist/FaceSign linux-onnx-runtime-smoke.test
           dist/FaceSign --help >/dev/null
