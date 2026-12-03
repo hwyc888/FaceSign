@@ -28,6 +28,23 @@ sidebarToggle?.addEventListener('click', () => {
   }
 });
 
+let licenseRefreshTimer = null;
+
+function startLicenseRefresh() {
+  if (licenseRefreshTimer !== null) return;
+  licenseRefreshTimer = window.setInterval(async () => {
+    try {
+      const status = await api('/api/license/status');
+      if (!status.allowed) window.location.reload();
+    } catch {
+      // The backend enforces the local lease on every protected API request.
+      // A transient status request failure does not extend or revoke that lease.
+    }
+  }, 5000);
+}
+
+startLicenseRefresh();
+
 let statusRefreshTimer = null;
 
 function startStatusRefresh() {
@@ -43,6 +60,14 @@ function stopStatusRefresh() {
 }
 
 async function showPage(name, options = {}) {
+  if (name === 'settings') {
+    try {
+      await api('/api/license/check', {method: 'POST'});
+    } catch (error) {
+      toast('打开设置前授权复核失败：' + (error.message || '请重新认证'));
+      return;
+    }
+  }
   if (name !== 'face-compare' && typeof stopFaceCompareCamera === 'function') stopFaceCompareCamera();
   if (name === 'face-compare' && typeof stopCamera === 'function') await stopCamera().catch(() => {});
   if (name !== 'status') stopStatusRefresh();
