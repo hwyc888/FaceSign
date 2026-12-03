@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>FaceSign 软件授权</title>
+  <style>
+    :root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#dbe3ef;--blue:#2563eb;--bg:#f3f6fb}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(circle at top left,#e7efff,transparent 42%),var(--bg);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);display:grid;place-items:center;padding:24px}
+    .wrap{width:min(100%,520px)}
+    .brand{font-size:27px;font-weight:850;letter-spacing:.2px;margin:0 0 6px}
+    .sub{margin:0 0 22px;color:var(--muted);font-size:14px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 18px 55px rgba(31,55,95,.10)}
+    h1{font-size:21px;margin:0 0 8px}
+    .desc{font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 22px}
+    label{display:block;font-weight:700;font-size:14px;margin:0 0 8px}
+    input[type=text]{width:100%;height:48px;border:1px solid #cbd5e1;border-radius:11px;padding:0 13px;font-size:16px;outline:none}
+    input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+    .remember{display:flex;align-items:center;gap:9px;margin:15px 0 18px;font-weight:500;color:#344054}
+    .remember input{width:17px;height:17px}
+    button{height:46px;border:0;border-radius:11px;background:var(--blue);color:white;font-weight:750;font-size:15px;padding:0 18px;cursor:pointer;width:100%}
+    button:disabled{opacity:.55;cursor:wait}
+    button.secondary{margin-top:10px;background:#eef2f7;color:#344054}
+    .status{margin-top:16px;border-radius:11px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;color:#475467;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+    .status.error{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+    .status.ok{background:#ecfdf3;border-color:#abefc6;color:#067647}
+    .foot{margin:18px 4px 0;color:#7b8798;font-size:12px;line-height:1.7}
+    @media(max-width:480px){body{padding:14px}.card{padding:21px}.brand{font-size:24px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand">FaceSign</div>
+    <p class="sub">校园人脸考勤 · 软件授权验证</p>
+    <section class="card">
+      <h1>请先完成软件认证</h1>
+      <p class="desc">FaceSign 需要有效授权才能打开。输入管理员提供的认证码，激活成功后自动进入软件。</p>
+      <form id="licenseForm">
+        <label for="licenseKey">软件认证码</label>
+        <input id="licenseKey" name="key" type="text" autocomplete="off" spellcheck="false" maxlength="256" placeholder="请输入 Check Pass 认证码" required>
+        <label class="remember"><input id="rememberKey" type="checkbox" checked> 在本机安全保存认证码</label>
+        <button id="activateButton" type="submit">验证认证码并打开 FaceSign</button>
+      </form>
+      <button id="forgetButton" class="secondary" type="button">清除本机保存的认证码</button>
+      <div id="licenseStatus" class="status" role="status" aria-live="polite">正在检查本机授权状态…</div>
+    </section>
+    <p class="foot">在线授权会定期向授权网站验证。认证码到期后，软件会使用本机保存的认证码自动重新验证；授权未续期、被禁用或授权服务器持续不可用时，软件将保持锁定。纯离线设备须使用管理员签发的离线授权文件，离线授权到期后需重新导入续期文件。</p>
+  </main>
+  <script src="/js/license.js" defer></script>
+</body>
+</html>
