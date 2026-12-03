@@ -53,6 +53,7 @@ func (s *Server) licensePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 	w.WriteHeader(http.StatusOK)
 	if r.Method == http.MethodGet {
 		_, _ = w.Write(page)
@@ -128,6 +129,11 @@ func (s *Server) licenseForget(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.license == nil {
 		writeError(w, http.StatusServiceUnavailable, errors.New("在线授权管理器未初始化"))
+		return
+	}
+	var input struct{}
+	if err := decodeJSON(r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	if err := s.license.Forget(r.Context()); err != nil {
