@@ -80,7 +80,13 @@ jobs:
             -v "$PWD:/src" \
             -v "$go_root:/usr/local/go:ro" \
             -w /src debian:11-slim sh -ec '
-              apt-get update
+              rm -f /etc/apt/sources.list.d/*
+              cat > /etc/apt/sources.list <<'APT'
+              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye main
+              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye-updates main
+              deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260801T000000Z bullseye-security main
+              APT
+              apt-get -o Acquire::Check-Valid-Until=false update
               apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev git
               export PATH=/usr/local/go/bin:$PATH
               CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
