@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SERVICE_DIR="$SCRIPT_DIR"
+if [ ! -f "$SERVICE_DIR/facesign.openrc" ] && [ -f /opt/facesign/scripts/linux/facesign.openrc ]; then
+  SERVICE_DIR=/opt/facesign/scripts/linux
+fi
 
 usage() {
   cat <<'EOF'
@@ -65,11 +69,11 @@ enable_openrc() {
   if [ ! -x /sbin/openrc-run ] || ! command -v rc-update >/dev/null 2>&1; then
     return 1
   fi
-  if [ ! -f "$SCRIPT_DIR/facesign.openrc" ]; then
+  if [ ! -f "$SERVICE_DIR/facesign.openrc" ]; then
     echo "Missing OpenRC service definition: $SCRIPT_DIR/facesign.openrc" >&2
     return 1
   fi
-  install -m 0755 "$SCRIPT_DIR/facesign.openrc" /etc/init.d/facesign
+  install -m 0755 "$SERVICE_DIR/facesign.openrc" /etc/init.d/facesign
   rc-update add facesign default
   echo "FaceSign is enabled for the OpenRC default runlevel."
   if check_runtime_ready; then
@@ -87,11 +91,11 @@ enable_systemd() {
   if ! command -v systemctl >/dev/null 2>&1; then
     return 1
   fi
-  if [ ! -f "$SCRIPT_DIR/facesign.service" ]; then
+  if [ ! -f "$SERVICE_DIR/facesign.service" ]; then
     echo "Missing systemd service definition: $SCRIPT_DIR/facesign.service" >&2
     return 1
   fi
-  install -m 0644 "$SCRIPT_DIR/facesign.service" /etc/systemd/system/facesign.service
+  install -m 0644 "$SERVICE_DIR/facesign.service" /etc/systemd/system/facesign.service
   if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
     systemctl enable facesign.service

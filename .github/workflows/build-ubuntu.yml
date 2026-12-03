@@ -316,7 +316,8 @@ jobs:
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
             apk add --no-cache openrc
-            /opt/facesign/scripts/linux/install-service.sh
+            cp /opt/facesign/scripts/linux/install-service.sh /tmp/install-service.sh
+            /tmp/install-service.sh
             test -x /etc/init.d/facesign
             rc-update show | grep -q facesign
           '

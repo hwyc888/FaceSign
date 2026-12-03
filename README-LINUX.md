@@ -118,6 +118,8 @@ The package post-install hook automatically registers FaceSign for boot startup 
 
 ```bash
 sudo /opt/facesign/scripts/linux/install-service.sh
+
+If you copied `install-service.sh` to `/opt/facesign` manually, it can also find the packaged service definitions under `/opt/facesign/scripts/linux`. Prefer running the packaged script from that directory.
 ```
 
 ### Service management
