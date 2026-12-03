@@ -1,0 +1,67 @@
+name: facesign
+arch: amd64
+platform: linux
+version: ${FACESIGN_PACKAGE_VERSION}
+maintainer: FaceSign Project
+description: School face-attendance server with local web interface and Check Pass offline authorization
+vendor: FaceSign Project
+homepage: https://github.com/hwyc888/FaceSign
+section: utils
+priority: optional
+
+contents:
+  - src: dist/
+    dst: /opt/facesign
+    type: tree
+  - src: scripts/linux/facesign
+    dst: /usr/bin/facesign
+    file_info:
+      mode: 0755
+  - src: scripts/linux/facesign-start
+    dst: /usr/bin/facesign-start
+    file_info:
+      mode: 0755
+  - src: scripts/linux/facesign-stop
+    dst: /usr/bin/facesign-stop
+    file_info:
+      mode: 0755
+  - src: scripts/linux/facesign-status
+    dst: /usr/bin/facesign-status
+    file_info:
+      mode: 0755
+
+scripts:
+  postinstall: scripts/linux/postinstall.sh
+
+overrides:
+  deb:
+    depends:
+      - libc6
+      - libstdc++6
+      - libgomp1
+      - bash
+      - curl
+      - ca-certificates
+    recommends:
+      - ffmpeg
+  rpm:
+    depends:
+      - glibc
+      - libstdc++
+      - libgomp
+      - bash
+      - curl
+      - ca-certificates
+    recommends:
+      - ffmpeg-free
+  apk:
+    depends:
+      - gcompat
+      - libstdc++
+      - libgcc
+      - libgomp
+      - bash
+      - curl
+      - ca-certificates
+    recommends:
+      - ffmpeg
