@@ -49,6 +49,8 @@ install_alpine() {
     https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk \
     -o "$glibc_apk"
   apk add --no-cache "$glibc_apk"
+  mkdir -p /lib64
+  ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
   rm -f "$glibc_apk"
 }
 

@@ -195,6 +195,9 @@ jobs:
               curl -fL --retry 3 --retry-all-errors https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub -o /etc/apk/keys/sgerrand.rsa.pub
               curl -fL --retry 3 --retry-all-errors https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk -o /tmp/glibc-2.35-r1.apk
               apk add --no-cache /tmp/glibc-2.35-r1.apk
+              mkdir -p /lib64
+              ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
+              test -x /lib64/ld-linux-x86-64.so.2
               test -f /usr/glibc-compat/lib/libresolv.so.2
               /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/app --list /app/FaceSign
               LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app /app/FaceSign --help >/dev/null
@@ -253,6 +256,7 @@ jobs:
             install -m 0644 /packages/sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
             apk add --no-cache /packages/glibc-2.35-r1.apk
             apk add --allow-untrusted /packages/facesign-*.apk
+            test -x /lib64/ld-linux-x86-64.so.2
             test -f /usr/glibc-compat/lib/libresolv.so.2
             /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/opt/facesign --list /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
