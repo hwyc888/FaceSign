@@ -41,7 +41,7 @@ func isLicensePublicPath(path string) bool {
 
 func (s *Server) licensePage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		methodNotAllowed(w)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		return
 	}
 	page, err := assets.ReadFile("assets/license.html")
@@ -62,7 +62,7 @@ func (s *Server) licensePage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) licenseStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		methodNotAllowed(w)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		return
 	}
 	if s.license == nil {
@@ -75,7 +75,7 @@ func (s *Server) licenseStatus(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) licenseActivate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		methodNotAllowed(w)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		return
 	}
 	if r.TLS == nil && !requestIsLoopback(r) {
@@ -103,7 +103,7 @@ func (s *Server) licenseActivate(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) licenseCheck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		methodNotAllowed(w)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		return
 	}
 	if s.license == nil {
@@ -120,7 +120,7 @@ func (s *Server) licenseCheck(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) licenseForget(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		methodNotAllowed(w)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		return
 	}
 	if r.TLS == nil && !requestIsLoopback(r) {
