@@ -195,9 +195,10 @@ jobs:
               curl -fL --retry 3 --retry-all-errors https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub -o /etc/apk/keys/sgerrand.rsa.pub
               curl -fL --retry 3 --retry-all-errors https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk -o /tmp/glibc-2.35-r1.apk
               apk add --no-cache /tmp/glibc-2.35-r1.apk
-              ldd /app/FaceSign
-              ldd /app/libonnxruntime.so.1.26.0
-              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+              test -f /usr/glibc-compat/lib/libresolv.so.2
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app ldd /app/FaceSign
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             '
           done
 
@@ -252,9 +253,10 @@ jobs:
             install -m 0644 /packages/sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
             apk add --no-cache /packages/glibc-2.35-r1.apk
             apk add --allow-untrusted /packages/facesign-*.apk
-            ldd /opt/facesign/FaceSign
-            ldd /opt/facesign/libonnxruntime.so.1.26.0
-            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            test -f /usr/glibc-compat/lib/libresolv.so.2
+            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign ldd /opt/facesign/libonnxruntime.so.1.26.0
+            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
           '
 

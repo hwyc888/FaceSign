@@ -30,7 +30,7 @@ The RPM declares glibc, libatomic, libstdc++, libgomp, Bash, curl and CA certifi
 
 ### Alpine Linux
 
-The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, so this package installs the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand. Do not install `gcompat` alongside sgerrand glibc: both packages provide overlapping dynamic-loader paths, and Alpine's package manager rejects the conflicting `/lib/ld-linux-x86-64.so.2` file. The FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime.
+The Alpine package uses the same glibc-targeted FaceSign and official ONNX Runtime CPU libraries as the other Linux packages. Alpine uses musl libc, so this package installs the signed third-party `glibc-2.35-r1.apk` compatibility runtime from sgerrand. Do not install `gcompat` alongside sgerrand glibc: both packages provide overlapping dynamic-loader paths, and Alpine's package manager rejects the conflicting `/lib/ld-linux-x86-64.so.2` file. The FaceSign APK declares `glibc` as a dependency, together with libatomic, libstdc++, libgcc and libgomp. This is not a native musl build of ONNX Runtime. The `facesign` and `facesign-start` launchers prepend `/usr/glibc-compat/lib` to `LD_LIBRARY_PATH` so the GNU resolver library is found on Alpine.
 
 Install the sgerrand signing key, the bundled glibc runtime, then the unsigned FaceSign package:
 
