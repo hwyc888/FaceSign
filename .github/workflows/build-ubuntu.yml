@@ -47,6 +47,10 @@ jobs:
           find internal/web/assets/js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
           for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
+          for script in scripts/linux/install.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh; do
+            bash -n "$script"
+            "$script" --help >/dev/null
+          done
           for script in scripts/linux/facesign scripts/linux/facesign-start scripts/linux/facesign-stop scripts/linux/facesign-status; do sh -n "$script"; done
 
       - name: Download official ONNX Runtime CPU package from NuGet
@@ -236,7 +240,15 @@ jobs:
           nfpm package --config nfpm.yaml --packager deb --target linux-packages
           nfpm package --config nfpm.yaml --packager rpm --target linux-packages
           nfpm package --config nfpm.yaml --packager apk --target linux-packages
-          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub > SHA256SUMS)
+          cp scripts/linux/install.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh linux-packages/
+          cp README-LINUX.md linux-packages/README-LINUX.md
+          chmod 755 linux-packages/install.sh linux-packages/install-deb.sh linux-packages/install-rpm.sh linux-packages/install-alpine.sh
+          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub install.sh install-deb.sh install-rpm.sh install-alpine.sh README-LINUX.md > SHA256SUMS)
+          test -x linux-packages/install.sh
+          test -x linux-packages/install-deb.sh
+          test -x linux-packages/install-rpm.sh
+          test -x linux-packages/install-alpine.sh
+          test -f linux-packages/README-LINUX.md
           test -n "$(find linux-packages -maxdepth 1 -name '*.deb' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
