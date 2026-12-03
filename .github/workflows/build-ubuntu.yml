@@ -70,12 +70,24 @@ jobs:
             exit 1
           fi
 
-      - name: Build FaceSign Linux AMD64
+      - name: Build FaceSign Linux AMD64 (glibc 2.31 baseline)
         run: |
-          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
-            go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
-            -o dist/FaceSign ./cmd/facesign
-          chmod 755 dist/FaceSign
+          go_root="$(go env GOROOT)"
+          docker run --rm \
+            -e GITHUB_SHA="${GITHUB_SHA}" \
+            -v "$PWD:/src" \
+            -v "$go_root:/usr/local/go:ro" \
+            -w /src debian:11-slim sh -ec '
+              apt-get update
+              apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev git
+              export PATH=/usr/local/go/bin:$PATH
+              CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
+                go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
+                -o dist/FaceSign ./cmd/facesign
+              CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
+                go test -c -o linux-onnx-runtime-smoke.test ./internal/liveness
+            '
+          chmod 755 dist/FaceSign linux-onnx-runtime-smoke.test
           dist/FaceSign --help >/dev/null
 
       - name: Package runtime models and Ubuntu scripts
@@ -148,6 +160,64 @@ jobs:
             echo "FaceSign has unresolved shared-library dependencies"
             exit 1
           fi
+
+      - name: Verify glibc and Alpine runtime compatibility
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" debian:12-slim sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends bash ca-certificates curl libstdc++6 libgomp1
+            ldd /app/FaceSign
+            ldd /app/libonnxruntime.so.1.26.0
+            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+          '
+          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" ubuntu:22.04 sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends bash ca-certificates curl libstdc++6 libgomp1
+            ldd /app/FaceSign
+            ldd /app/libonnxruntime.so.1.26.0
+            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+          '
+          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:9 sh -ec '
+            dnf install -y bash ca-certificates curl libstdc++ libgomp
+            ldd /app/FaceSign
+            ldd /app/libonnxruntime.so.1.26.0
+            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+          '
+          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
+            apk add --no-cache bash ca-certificates curl ffmpeg gcompat libgcc libgomp libstdc++
+            ldd /app/FaceSign
+            ldd /app/libonnxruntime.so.1.26.0
+            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+          '
+
+      - name: Package native Linux installers
+        env:
+          FACESIGN_PACKAGE_VERSION: 0.0.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/scripts/linux linux-packages
+          cp scripts/linux/* dist/scripts/linux/
+          cp README-LINUX.md dist/README-LINUX.md
+          cp README-OFFLINE-AUTH.md dist/README-OFFLINE-AUTH.md
+          chmod 755 dist/scripts/linux/* scripts/linux/*
+          rm -f dist/onnx-runtime-smoke.test
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
+          nfpm package --config nfpm.yaml --packager deb --target linux-packages
+          nfpm package --config nfpm.yaml --packager rpm --target linux-packages
+          nfpm package --config nfpm.yaml --packager apk --target linux-packages
+          (cd linux-packages && sha256sum *.deb *.rpm *.apk > SHA256SUMS)
+          test -n "$(find linux-packages -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
+          test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
+
+      - name: Upload native Linux packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: facesign-linux-native-packages-amd64
+          path: linux-packages/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Ubuntu AMD64 package
         uses: actions/upload-artifact@v7
