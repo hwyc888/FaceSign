@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -130,11 +131,7 @@ func VerifyReceipt(publicKey ed25519.PublicKey, request Request, signed SignedRe
 	if len(publicKey) != ed25519.PublicKeySize || signed.KeyID != KeyID(publicKey) || len(signed.Payload) > 8192 {
 		return SessionResult{}, errors.New("回执密钥不受信任或载荷过大")
 	}
-	payload, err := Decode(signed.Payload, 0)
-	if err != nil {
-		// Decode requires an exact length; receipt payloads are variable length.
-		payload, err = decodeVariable(signed.Payload)
-	}
+	payload, err := base64.RawURLEncoding.Strict().DecodeString(signed.Payload)
 	if err != nil || Encode(payload) != signed.Payload {
 		return SessionResult{}, errors.New("回执载荷无效")
 	}
@@ -152,6 +149,3 @@ func VerifyReceipt(publicKey ed25519.PublicKey, request Request, signed SignedRe
 	return receipt.Result, nil
 }
 
-func decodeVariable(value string) ([]byte, error) {
-	return decodeBase64URL(value)
-}
