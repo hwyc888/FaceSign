@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 usage() {
   cat <<'EOF'
@@ -21,21 +21,21 @@ Supported package families:
 EOF
 }
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   usage
   exit 0
 fi
-if [[ $# -gt 1 ]]; then
+if [ "$#" -gt 1 ]; then
   usage >&2
   exit 2
 fi
 
-PACKAGE_DIR="${1:-$SCRIPT_DIR}"
-if [[ ! -d "$PACKAGE_DIR" ]]; then
+PACKAGE_DIR=${1:-$SCRIPT_DIR}
+if [ ! -d "$PACKAGE_DIR" ]; then
   echo "Package directory does not exist: $PACKAGE_DIR" >&2
   exit 1
 fi
-PACKAGE_DIR="$(cd -- "$PACKAGE_DIR" && pwd)"
+PACKAGE_DIR=$(CDPATH= cd -- "$PACKAGE_DIR" && pwd)
 
 case "$(uname -m)" in
   x86_64|amd64) ;;
@@ -45,7 +45,7 @@ case "$(uname -m)" in
     ;;
 esac
 
-if [[ ! -r /etc/os-release ]]; then
+if [ ! -r /etc/os-release ]; then
   echo "Cannot identify this Linux distribution: /etc/os-release is missing." >&2
   exit 1
 fi
@@ -54,21 +54,21 @@ fi
 
 case "${ID:-}" in
   ubuntu|debian|linuxmint|pop|elementary|zorin)
-    installer="install-deb.sh"
+    installer=install-deb.sh
     ;;
   fedora|rocky|almalinux|rhel|centos|ol|amzn)
-    installer="install-rpm.sh"
+    installer=install-rpm.sh
     ;;
   alpine)
-    installer="install-alpine.sh"
+    installer=install-alpine.sh
     ;;
   *)
     case " ${ID_LIKE:-} " in
       *debian*)
-        installer="install-deb.sh"
+        installer=install-deb.sh
         ;;
       *rhel*|*fedora*)
-        installer="install-rpm.sh"
+        installer=install-rpm.sh
         ;;
       *)
         echo "No native FaceSign package installer for ID=${ID:-unknown}, ID_LIKE=${ID_LIKE:-unknown}." >&2
@@ -80,7 +80,7 @@ case "${ID:-}" in
     ;;
 esac
 
-if [[ ! -x "$SCRIPT_DIR/$installer" ]]; then
+if [ ! -x "$SCRIPT_DIR/$installer" ]; then
   echo "Installer script is missing or not executable: $SCRIPT_DIR/$installer" >&2
   exit 1
 fi

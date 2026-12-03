@@ -47,7 +47,11 @@ jobs:
           find internal/web/assets/js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
           for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
-          for script in scripts/linux/install.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh; do
+          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh; do
+            sh -n "$script"
+            "$script" --help >/dev/null
+          done
+          for script in scripts/linux/install-deb.sh scripts/linux/install-rpm.sh; do
             bash -n "$script"
             "$script" --help >/dev/null
           done
@@ -281,7 +285,7 @@ jobs:
             facesign --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
-            /packages/install-alpine.sh /packages
+            /packages/install.sh /packages
             test -s /etc/machine-id
             machine_id="$(tr -d '\n' </etc/machine-id)"
             [ "${#machine_id}" -eq 32 ]

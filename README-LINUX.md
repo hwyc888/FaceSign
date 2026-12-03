@@ -76,7 +76,7 @@ Run as root:
 ./install-alpine.sh
 ```
 
-The script:
+The installer entry point and Alpine-specific installer use Alpine's built-in `/bin/sh`, so Bash does not need to be preinstalled. The script:
 1. Installs Alpine runtime dependencies.
 2. Adds the sgerrand public key and installs the signed glibc compatibility APK.
 3. Creates the `/lib64/ld-linux-x86-64.so.2` loader link required by the FaceSign binary.
