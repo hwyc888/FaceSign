@@ -196,8 +196,8 @@ jobs:
               curl -fL --retry 3 --retry-all-errors https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk -o /tmp/glibc-2.35-r1.apk
               apk add --no-cache /tmp/glibc-2.35-r1.apk
               test -f /usr/glibc-compat/lib/libresolv.so.2
-              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app ldd /app/FaceSign
-              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app ldd /app/libonnxruntime.so.1.26.0
+              /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/app --list /app/FaceSign
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app /app/FaceSign --help >/dev/null
               LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             '
           done
@@ -254,8 +254,7 @@ jobs:
             apk add --no-cache /packages/glibc-2.35-r1.apk
             apk add --allow-untrusted /packages/facesign-*.apk
             test -f /usr/glibc-compat/lib/libresolv.so.2
-            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign ldd /opt/facesign/FaceSign
-            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign ldd /opt/facesign/libonnxruntime.so.1.26.0
+            /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/opt/facesign --list /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
           '
