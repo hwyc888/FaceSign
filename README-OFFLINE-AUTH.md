@@ -45,5 +45,5 @@ FACESIGN_DB_PATH="$db" FACESIGN_OFFLINE_AUTH=true ./scripts/ubuntu/start.sh
 
 - 所有正常启动均要求有效离线授权，原 `--offline-auth` 标志仅为旧安装任务兼容保留，不再能关闭验证。FaceSign 在初始化模型和数据库前验签。运行期间会为请求和后台检查复验文件。授权到期、文件缺失或验签失败时，服务会停止。续期可复用原申请，导入成功后若服务已停止，按原命令启动。
 - 设备身份保存在数据库同级的 `check-pass/device.identity`，授权文件保存在 `check-pass/facesign.cplic`。更新同一设备时保留该目录。换设备或丢失设备身份需要重新向管理员申请。
-- 默认使用随附 Check Pass SDK 的验签公钥。自建授权服务器可以通过可信配置设置 `FACESIGN_OFFLINE_PUBLIC_KEYS`，填写以逗号分隔的 Base64URL Ed25519 公钥。导入和服务使用同一组公钥，私钥由签发方保管。
+- 发布版固定信任随附 Check Pass SDK 的签名公钥。为避免使用者通过自定义环境变量替换验证根，正式启动将拒绝 `FACESIGN_OFFLINE_PUBLIC_KEYS` 覆盖；需要轮换或使用自建服务器时，请在受信软件更新中替换固定公钥并重新编译，签名私钥只由管理员保管。
 - 纯离线授权以有效期为准。离线设备无法即时收到撤销，重启后也无法保证识别操作系统时钟回拨。
