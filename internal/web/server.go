@@ -12,6 +12,7 @@ import (
 
 	"github.com/hwyc888/FaceSign/internal/face"
 	"github.com/hwyc888/FaceSign/internal/liveness"
+	"github.com/hwyc888/FaceSign/internal/licensing"
 	"github.com/hwyc888/FaceSign/internal/person"
 	"github.com/hwyc888/FaceSign/internal/store"
 )
@@ -22,6 +23,7 @@ type Server struct {
 	engine             *face.Engine
 	liveness           *liveness.Engine
 	personEngine        *person.Engine
+	license             *licensing.Manager
 	tracker             *recognitionTracker
 	personTracker       *personTracker
 	faceCacheMu         sync.RWMutex
@@ -106,6 +108,10 @@ func New(logger *slog.Logger, st *store.Store, engine *face.Engine, live *livene
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/api/license/status", s.licenseStatus)
+	mux.HandleFunc("/api/license/activate", s.licenseActivate)
+	mux.HandleFunc("/api/license/check", s.licenseCheck)
+	mux.HandleFunc("/api/license/forget", s.licenseForget)
 	mux.HandleFunc("/api/auth/status", s.authStatus)
 	mux.HandleFunc("/api/auth/setup", s.authSetup)
 	mux.HandleFunc("/api/auth/login", s.authLogin)
@@ -140,7 +146,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/photo-import/analyze", s.photoImportAnalyze)
 	mux.HandleFunc("/api/photo-import/", s.photoImportAction)
 	mux.HandleFunc("/", s.root)
-	return s.logging(s.authMiddleware(mux))
+	return s.logging(s.licenseMiddleware(s.authMiddleware(mux)))
 }
 
 func (s *Server) logging(next http.Handler) http.Handler {
