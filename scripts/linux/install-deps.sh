@@ -40,7 +40,7 @@ install_rpm() {
 }
 
 install_alpine() {
-  apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+  apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
   local glibc_apk="/tmp/glibc-2.35-r1.apk"
   curl -fL --retry 3 --retry-all-errors \
     https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub \
