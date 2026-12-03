@@ -114,7 +114,25 @@ Stop the service with:
 sudo facesign-stop
 ```
 
-The native package does not create a systemd unit automatically.
+The package post-install hook automatically registers FaceSign for boot startup when systemd or OpenRC is available. It does not start the server until the required model files, device identity and valid offline license are present. You can rerun the service installer at any time:
+
+```bash
+sudo /opt/facesign/scripts/linux/install-service.sh
+```
+
+### Service management
+
+| Action | systemd (Debian/Ubuntu/RPM) | OpenRC (Alpine) |
+|---|---|---|
+| Start | `sudo systemctl start facesign` | `sudo rc-service facesign start` |
+| Stop | `sudo systemctl stop facesign` | `sudo rc-service facesign stop` |
+| Restart | `sudo systemctl restart facesign` | `sudo rc-service facesign restart` |
+| Status | `sudo systemctl status facesign` | `sudo rc-service facesign status` |
+| Enable at boot | `sudo systemctl enable facesign` | `sudo rc-update add facesign default` |
+
+systemd logs: `sudo journalctl -u facesign -f`. Application logs: `/var/log/facesign/facesign.log`.
+
+If models or the offline license are not installed yet, the service remains enabled but is not started. After provisioning them, run the appropriate Start command above. The service will then start automatically on subsequent boots.
 
 Persistent data, TLS identity, device identity and offline license are kept under `/var/lib/facesign`. Logs and PID state are under `/var/log/facesign`. Package removal does not intentionally delete these paths; back them up before replacing the host or reinstalling.
 

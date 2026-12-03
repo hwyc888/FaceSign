@@ -25,6 +25,15 @@ if [ -d /usr/glibc-compat/lib ] && [ -f /usr/glibc-compat/lib/ld-linux-x86-64.so
   mkdir -p /lib64
   ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
 fi
+
+# Register FaceSign for automatic startup when the host has systemd or OpenRC.
+# Missing face models or an offline license defer the first start, not service enablement.
+if [ -x /opt/facesign/scripts/linux/install-service.sh ]; then
+  if ! /opt/facesign/scripts/linux/install-service.sh; then
+    echo "WARNING: FaceSign service auto-registration was not completed; run /opt/facesign/scripts/linux/install-service.sh manually." >&2
+  fi
+fi
+
 cat <<'EOF'
 FaceSign Linux package installed.
 

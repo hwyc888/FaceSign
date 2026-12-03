@@ -1,0 +1,43 @@
+#!/sbin/openrc-run
+description="FaceSign face attendance server"
+
+depend() {
+    need localmount
+    after net
+}
+
+start_pre() {
+    for path in \
+        /etc/machine-id \
+        /opt/facesign/models/by/scrfd_10g.onnx \
+        /opt/facesign/models/by/arcface_w600k_r50.onnx \
+        /opt/facesign/models/by/SHA256SUMS \
+        /var/lib/facesign/check-pass/device.identity \
+        /var/lib/facesign/check-pass/facesign.cplic
+    do
+        if [ ! -s "$path" ]; then
+            eerror "FaceSign prerequisite is missing: $path"
+            return 1
+        fi
+    done
+}
+
+start() {
+    ebegin "Starting FaceSign"
+    /usr/bin/facesign-start
+    result=$?
+    eend "$result"
+    return "$result"
+}
+
+stop() {
+    ebegin "Stopping FaceSign"
+    /usr/bin/facesign-stop
+    result=$?
+    eend "$result"
+    return "$result"
+}
+
+status() {
+    /usr/bin/facesign-status
+}
