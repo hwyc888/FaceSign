@@ -32,7 +32,7 @@ install_rpm() {
     echo "Neither dnf nor yum is available." >&2
     exit 1
   fi
-  "$manager" install -y bash ca-certificates curl glibc libatomic libstdc++ libgomp
+  "$manager" install -y bash ca-certificates curl-minimal glibc libatomic libstdc++ libgomp
   if ! "$manager" install -y ffmpeg-free; then
     echo "FFmpeg is not available from the enabled RPM repositories."
     echo "Install FFmpeg from your approved repository to enable RTSP camera decoding."
