@@ -263,7 +263,7 @@ jobs:
             apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
             install -m 0644 /packages/sgerrand.rsa.pub /etc/apk/keys/sgerrand.rsa.pub
             apk add --no-cache /packages/glibc-2.35-r1.apk
-            apk add --allow-untrusted /packages/facesign-*.apk
+            apk add --allow-untrusted /packages/facesign_*.apk
             test -x /lib64/ld-linux-x86-64.so.2
             test -f /usr/glibc-compat/lib/libresolv.so.2
             test -f /opt/facesign/libstdc++.so.6
