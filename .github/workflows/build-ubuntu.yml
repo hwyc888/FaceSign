@@ -164,32 +164,31 @@ jobs:
       - name: Verify glibc and Alpine runtime compatibility
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" debian:12-slim sh -ec '
-            apt-get update
-            apt-get install -y --no-install-recommends bash ca-certificates curl libstdc++6 libgomp1
-            ldd /app/FaceSign
-            ldd /app/libonnxruntime.so.1.26.0
-            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
-          '
-          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" ubuntu:22.04 sh -ec '
-            apt-get update
-            apt-get install -y --no-install-recommends bash ca-certificates curl libstdc++6 libgomp1
-            ldd /app/FaceSign
-            ldd /app/libonnxruntime.so.1.26.0
-            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
-          '
-          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:9 sh -ec '
-            dnf install -y bash ca-certificates curl libstdc++ libgomp
-            ldd /app/FaceSign
-            ldd /app/libonnxruntime.so.1.26.0
-            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
-          '
-          docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
-            apk add --no-cache bash ca-certificates curl ffmpeg gcompat libgcc libgomp libstdc++
-            ldd /app/FaceSign
-            ldd /app/libonnxruntime.so.1.26.0
-            LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
-          '
+          for image in debian:12-slim debian:13-slim ubuntu:22.04 ubuntu:24.04 ubuntu:26.04; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              apt-get update
+              apt-get install -y --no-install-recommends bash ca-certificates curl libatomic1 libstdc++6 libgomp1
+              ldd /app/FaceSign
+              ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
+          for image in rockylinux:9 rockylinux:10 almalinux:10 fedora:45; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              dnf install -y bash ca-certificates curl libatomic libstdc++ libgomp
+              ldd /app/FaceSign
+              ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
+          for image in alpine:3.23 alpine:3.24; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
+              ldd /app/FaceSign
+              ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
 
       - name: Package native Linux installers
         env:
@@ -210,6 +209,32 @@ jobs:
           test -n "$(find linux-packages -maxdepth 1 -name '*.deb' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
+
+      - name: Verify native package-manager installation
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" debian:13-slim sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends bash ca-certificates curl libatomic1 libstdc++6 libgomp1
+            dpkg -i /packages/*.deb
+            ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+          '
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:10 sh -ec '
+            dnf install -y bash ca-certificates curl libatomic libstdc++ libgomp
+            dnf install -y --setopt=install_weak_deps=False /packages/*.rpm
+            ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+          '
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
+            apk add --no-cache bash ca-certificates curl ffmpeg gcompat libatomic libgcc libgomp libstdc++
+            apk add --allow-untrusted /packages/*.apk
+            ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+          '
 
       - name: Upload native Linux packages
         uses: actions/upload-artifact@v7
