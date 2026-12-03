@@ -94,7 +94,11 @@ jobs:
                 -o dist/FaceSign ./cmd/facesign
               CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
                 go test -buildvcs=false -c -o linux-onnx-runtime-smoke.test ./internal/liveness
-              chmod 755 dist/FaceSign linux-onnx-runtime-smoke.test
+              # Bundle glibc-compatible C++ runtimes for ONNX Runtime, using the
+              # same Debian 11 baseline as the FaceSign executable.
+              cp -L /usr/lib/x86_64-linux-gnu/libstdc++.so.6 dist/libstdc++.so.6
+              cp -L /lib/x86_64-linux-gnu/libgcc_s.so.1 dist/libgcc_s.so.1
+              chmod 755 dist/FaceSign dist/libstdc++.so.6 dist/libgcc_s.so.1 linux-onnx-runtime-smoke.test
             '
           dist/FaceSign --help >/dev/null
 
@@ -152,6 +156,8 @@ jobs:
       - name: Verify Ubuntu package
         run: |
           test -x dist/FaceSign
+          test -f dist/libstdc++.so.6
+          test -f dist/libgcc_s.so.1
           test -f dist/libonnxruntime.so.${ORT_VERSION}
           test -f dist/models/by/README.md
           if [[ -f models/by/scrfd_10g.onnx ]]; then
@@ -199,6 +205,8 @@ jobs:
               ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
               test -x /lib64/ld-linux-x86-64.so.2
               test -f /usr/glibc-compat/lib/libresolv.so.2
+              test -f /app/libstdc++.so.6
+              test -f /app/libgcc_s.so.1
               /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/app --list /app/FaceSign
               LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app /app/FaceSign --help >/dev/null
               LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
@@ -258,6 +266,8 @@ jobs:
             apk add --allow-untrusted /packages/facesign-*.apk
             test -x /lib64/ld-linux-x86-64.so.2
             test -f /usr/glibc-compat/lib/libresolv.so.2
+            test -f /opt/facesign/libstdc++.so.6
+            test -f /opt/facesign/libgcc_s.so.1
             /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/opt/facesign --list /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null

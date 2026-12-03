@@ -69,7 +69,7 @@ Persistent data, TLS identity, device identity and offline license are kept unde
 
 ## Runtime libraries
 
-The native packages bundle FaceSign and the pinned ONNX Runtime CPU shared library. Package-manager dependencies provide the operating-system ABI libraries. FFmpeg is optional for the core application but required for RTSP/network-camera video decoding.
+The native packages bundle FaceSign, the pinned ONNX Runtime CPU shared library, and glibc-compatible `libstdc++`/`libgcc_s` runtimes built against the Debian 11 baseline. Package-manager dependencies provide the remaining operating-system ABI libraries. FFmpeg is optional for the core application but required for RTSP/network-camera video decoding.
 
 For a portable archive instead of a native package, use `scripts/linux/install-deps.sh` to install dependencies for supported package managers, then extract the archive and use the scripts under `scripts/ubuntu/`.
 
