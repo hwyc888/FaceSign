@@ -52,7 +52,7 @@ overrides:
       - libstdc++
       - libgomp
       - bash
-      - curl
+      - curl-minimal
       - ca-certificates
     recommends:
       - ffmpeg-free
