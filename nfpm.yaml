@@ -59,6 +59,7 @@ overrides:
   apk:
     depends:
       - glibc
+      - gcompat
       - libstdc++
       - libatomic
       - libgcc
