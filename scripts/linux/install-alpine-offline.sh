@@ -56,11 +56,17 @@ case "$ALPINE_VERSION" in
     ;;
 esac
 
-REPO_DIR="$BUNDLE_DIR/alpine-$ALPINE_VERSION/repo"
+APK_DIR="$BUNDLE_DIR/alpine-$ALPINE_VERSION/x86_64/apks"
 GLIBC_APK="$BUNDLE_DIR/glibc-2.35-r1.apk"
 SGERRAND_KEY="$BUNDLE_DIR/sgerrand.rsa.pub"
-if [ ! -s "$REPO_DIR/x86_64/APKINDEX.tar.gz" ] || [ ! -s "$GLIBC_APK" ] || [ ! -s "$SGERRAND_KEY" ]; then
+if [ ! -d "$APK_DIR" ] || [ ! -s "$GLIBC_APK" ] || [ ! -s "$SGERRAND_KEY" ]; then
   echo "Offline bundle is incomplete for Alpine $ALPINE_VERSION." >&2
+  exit 1
+fi
+
+set -- "$APK_DIR"/*.apk
+if [ "$#" -eq 1 ] && [ ! -f "$1" ]; then
+  echo "No Alpine dependency APK files were found for version $ALPINE_VERSION." >&2
   exit 1
 fi
 
@@ -87,10 +93,9 @@ fi
 mkdir -p /etc/apk/keys
 install -m 0644 "$SGERRAND_KEY" /etc/apk/keys/sgerrand.rsa.pub
 
-echo "Installing bundled glibc and Alpine runtime dependencies without network access..."
+echo "Installing bundled glibc and all Alpine runtime dependency APKs without network access..."
 apk --repositories-file /dev/null --no-network add \
-  --allow-untrusted --no-cache --repository "$REPO_DIR" \
-  "$GLIBC_APK" bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata openrc
+  --allow-untrusted --no-cache "$GLIBC_APK" "$@"
 
 # The FaceSign executable uses /lib64/ld-linux-x86-64.so.2 as its ELF interpreter.
 mkdir -p /lib64
