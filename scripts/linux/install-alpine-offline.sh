@@ -70,12 +70,19 @@ if [ "$#" -eq 1 ] && [ ! -f "$1" ]; then
   exit 1
 fi
 
-set -- "$BUNDLE_DIR"/facesign_*_x86_64.apk
-if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-  echo "Expected exactly one facesign_*_x86_64.apk in $BUNDLE_DIR; found $#." >&2
+FACE_PACKAGE=""
+for package in "$BUNDLE_DIR"/facesign_*_x86_64.apk; do
+  [ -f "$package" ] || continue
+  if [ -n "$FACE_PACKAGE" ]; then
+    echo "Expected exactly one facesign_*_x86_64.apk in $BUNDLE_DIR." >&2
+    exit 1
+  fi
+  FACE_PACKAGE=$package
+done
+if [ -z "$FACE_PACKAGE" ]; then
+  echo "Expected one facesign_*_x86_64.apk in $BUNDLE_DIR." >&2
   exit 1
 fi
-FACE_PACKAGE=$1
 
 if ! command -v sha256sum >/dev/null 2>&1 || [ ! -s "$BUNDLE_DIR/SHA256SUMS" ]; then
   echo "sha256sum or the bundle SHA256SUMS manifest is missing." >&2
