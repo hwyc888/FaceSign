@@ -54,7 +54,7 @@ jobs:
           grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
           for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-alpine-offline.sh scripts/linux/install-service.sh; do
             sh -n "$script"
-            "$script" --help >/dev/null
+            sh "$script" --help >/dev/null
           done
           sh -n scripts/linux/facesign.openrc
           grep -q '^Type=forking$' scripts/linux/facesign.service
