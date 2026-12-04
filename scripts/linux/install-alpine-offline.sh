@@ -8,7 +8,7 @@ usage() {
 Usage: ./install-alpine-offline.sh [BUNDLE_DIR]
 
 Run as root on Alpine Linux x86_64.
-Supports Alpine 3.23 and 3.24. No network access is required.
+Supports Alpine 3.23, 3.24 and 3.25. No network access is required.
 BUNDLE_DIR defaults to the directory containing this script.
 EOF
 }
@@ -49,9 +49,9 @@ esac
 
 ALPINE_VERSION=$(cut -d. -f1,2 /etc/alpine-release)
 case "$ALPINE_VERSION" in
-  3.23|3.24) ;;
+  3.23|3.24|3.25) ;;
   *)
-    echo "Unsupported Alpine version: $ALPINE_VERSION. This bundle supports 3.23 and 3.24." >&2
+    echo "Unsupported Alpine version: $ALPINE_VERSION. This bundle supports 3.23, 3.24 and 3.25." >&2
     exit 1
     ;;
 esac
