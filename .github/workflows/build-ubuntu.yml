@@ -272,6 +272,7 @@ jobs:
       - name: Build Alpine offline installer bundle
         run: |
           set -euo pipefail
+          rm -rf alpine-offline
           mkdir -p alpine-offline
           cp linux-packages/facesign_*_x86_64.apk alpine-offline/
           cp linux-packages/glibc-2.35-r1.apk linux-packages/sgerrand.rsa.pub alpine-offline/
