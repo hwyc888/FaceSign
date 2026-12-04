@@ -2,9 +2,9 @@ name: Build FaceSign Ubuntu
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*', 'fix/alpine-*']
   pull_request:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*']
   workflow_dispatch:
 
 permissions:
