@@ -279,6 +279,7 @@ jobs:
           cp README-ALPINE-OFFLINE.md alpine-offline/README.md
           cp README-OFFLINE-AUTH.md alpine-offline/
           cp models/by/README.md alpine-offline/MODELS-README.md
+          chmod 755 alpine-offline/install-alpine-offline.sh alpine-offline/install-service.sh
 
           for image in alpine:3.23 alpine:3.24; do
             alpine_version="${image#alpine:}"
