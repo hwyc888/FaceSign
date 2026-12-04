@@ -2,9 +2,9 @@ name: Build FaceSign Ubuntu
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*', 'fix/alpine-*']
   pull_request:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*']
   workflow_dispatch:
 
 permissions:
@@ -47,6 +47,11 @@ jobs:
           find internal/web/assets/js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
           for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
+          grep -q 'FACESIGN_TZ:-Asia/Shanghai' scripts/ubuntu/start.sh
+          grep -q 'export FACESIGN_TZ' scripts/linux/facesign.openrc
+          grep -q 'tzdata' scripts/linux/install-alpine.sh
+          grep -q 'tzdata' scripts/linux/install-deps.sh
+          grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
           for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-service.sh; do
             sh -n "$script"
             "$script" --help >/dev/null

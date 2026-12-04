@@ -23,6 +23,9 @@ start_pre() {
 }
 
 start() {
+    # OpenRC reads /etc/conf.d/facesign as shell variables; export the
+    # optional timezone override so the child FaceSign process receives it.
+    export FACESIGN_TZ
     ebegin "Starting FaceSign"
     /usr/bin/facesign-start
     result=$?

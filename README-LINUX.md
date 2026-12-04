@@ -77,10 +77,16 @@ Run as root:
 ```
 
 The installer entry point and Alpine-specific installer use Alpine's built-in `/bin/sh`, so Bash does not need to be preinstalled. The script:
-1. Installs Alpine runtime dependencies.
+1. Installs Alpine runtime dependencies, including the IANA `tzdata` database.
 2. Adds the sgerrand public key and installs the signed glibc compatibility APK.
 3. Creates the `/lib64/ld-linux-x86-64.so.2` loader link required by the FaceSign binary.
 4. Installs the FaceSign APK.
+
+#### Attendance timezone
+
+Attendance day keys are calculated by the server, while the browser requests records using the teacher device's local date. Minimal Alpine systems commonly default to UTC; in the early morning in China this can store a check-in under the previous calendar day. The Alpine startup script therefore defaults the service to `Asia/Shanghai` unless the operator explicitly sets `FACESIGN_TZ`. The package installs `tzdata` so the IANA timezone is available.
+
+If the school uses another timezone, add `export FACESIGN_TZ=Region/City` to `/etc/conf.d/facesign` before starting the OpenRC service, or pass it when starting manually, for example `FACESIGN_TZ=Asia/Tokyo facesign-start`. Teacher devices should use the same school timezone.
 
 Do **not** install `gcompat` alongside sgerrand glibc. If `gcompat` is already installed, the script stops rather than removing it automatically, because other applications on the machine may depend on it.
 

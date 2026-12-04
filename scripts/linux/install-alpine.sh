@@ -73,7 +73,7 @@ if apk info -e gcompat >/dev/null 2>&1; then
 fi
 
 # Install Bash for FaceSign's runtime management scripts; this installer itself only needs /bin/sh.
-apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata
 
 mkdir -p /etc/apk/keys
 install -m 0644 "$SGERRAND_KEY" /etc/apk/keys/sgerrand.rsa.pub

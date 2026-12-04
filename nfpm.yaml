@@ -66,5 +66,6 @@ overrides:
       - bash
       - curl
       - ca-certificates
+      - tzdata
     recommends:
       - ffmpeg
