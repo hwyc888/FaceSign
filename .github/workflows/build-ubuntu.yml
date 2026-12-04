@@ -283,7 +283,7 @@ jobs:
 
           for image in alpine:3.23 alpine:3.24; do
             alpine_version="${image#alpine:}"
-            repo_dir="$PWD/alpine-offline/alpine-$alpine_version/x86_64/repo"
+            repo_dir="$PWD/alpine-offline/alpine-$alpine_version/repo/x86_64"
             mkdir -p "$repo_dir"
             docker run --rm -v "$repo_dir:/out" "$image" sh -ec '
               apk update
