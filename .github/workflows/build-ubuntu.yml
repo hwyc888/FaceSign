@@ -48,6 +48,7 @@ jobs:
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
           for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
           grep -q 'FACESIGN_TZ:-${TZ:-Asia/Shanghai}' scripts/ubuntu/start.sh
+          grep -q 'export FACESIGN_TZ' scripts/linux/facesign.openrc
           grep -q 'tzdata' scripts/linux/install-alpine.sh
           grep -q 'tzdata' scripts/linux/install-deps.sh
           grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
