@@ -8,7 +8,7 @@ It contains:
 - Alpine runtime dependencies, including their recursive dependencies
 - FFmpeg for RTSP/network camera decoding
 - OpenRC for service registration
-- A local APK repository index for each supported Alpine release
+- Separate Alpine dependency APK sets for each supported release, including recursive dependencies
 - Offline installation script and SHA-256 integrity manifest
 
 The installer uses only the packages inside this bundle. It disables APK network access and verifies every bundled file before installation.
