@@ -6,7 +6,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 # Alpine installations commonly run in UTC, which can put early-morning
 # China-time check-ins on the previous day. Explicit FACESIGN_TZ takes priority.
 if [[ -f /etc/alpine-release ]]; then
-  export TZ="${FACESIGN_TZ:-${TZ:-Asia/Shanghai}}"
+  export TZ="${FACESIGN_TZ:-Asia/Shanghai}"
 fi
 
 if [[ ! -x "$FACESIGN_BIN" ]]; then
