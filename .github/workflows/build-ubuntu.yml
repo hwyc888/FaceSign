@@ -212,7 +212,7 @@ jobs:
               LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             '
           done
-          for image in alpine:3.23 alpine:3.24; do
+          for image in alpine:3.23 alpine:3.24 alpine:3.25; do
             docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
               apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
               curl -fL --retry 3 --retry-all-errors https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub -o /etc/apk/keys/sgerrand.rsa.pub
@@ -281,7 +281,7 @@ jobs:
           cp models/by/README.md alpine-offline/MODELS-README.md
           chmod 755 alpine-offline/install-alpine-offline.sh alpine-offline/install-service.sh
 
-          for image in alpine:3.23 alpine:3.24; do
+          for image in alpine:3.23 alpine:3.24 alpine:3.25; do
             alpine_version="${image#alpine:}"
             apk_dir="$PWD/alpine-offline/alpine-$alpine_version/x86_64/apks"
             mkdir -p "$apk_dir"
@@ -302,7 +302,7 @@ jobs:
       - name: Verify Alpine offline installer without network
         run: |
           set -euo pipefail
-          for image in alpine:3.23 alpine:3.24; do
+          for image in alpine:3.23 alpine:3.24 alpine:3.25; do
             docker run --rm --network none -v "$PWD/alpine-offline:/offline:ro" "$image" sh -ec '
               /offline/install-alpine-offline.sh /offline
               apk info -e facesign >/dev/null
