@@ -283,17 +283,14 @@ jobs:
 
           for image in alpine:3.23 alpine:3.24; do
             alpine_version="${image#alpine:}"
-            repo_dir="$PWD/alpine-offline/alpine-$alpine_version/repo/x86_64"
-            mkdir -p "$repo_dir"
-            docker run --rm -v "$repo_dir:/out" "$image" sh -ec '
+            apk_dir="$PWD/alpine-offline/alpine-$alpine_version/x86_64/apks"
+            mkdir -p "$apk_dir"
+            docker run --rm -v "$apk_dir:/out" "$image" sh -ec '
               apk update
               apk fetch --recursive --output /out \
                 bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata openrc
-              cd /out
-              apk index --allow-untrusted -o APKINDEX.tar.gz *.apk
             '
-            test -s "$repo_dir/APKINDEX.tar.gz"
-            test -n "$(find "$repo_dir" -maxdepth 1 -name '*.apk' -print -quit)"
+            test -n "$(find "$apk_dir" -maxdepth 1 -name '*.apk' -print -quit)"
           done
 
           (
