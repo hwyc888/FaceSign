@@ -86,7 +86,7 @@ The installer entry point and Alpine-specific installer use Alpine's built-in `/
 
 Attendance day keys are calculated by the server, while the browser requests records using the teacher device's local date. Minimal Alpine systems commonly default to UTC; in the early morning in China this can store a check-in under the previous calendar day. The Alpine startup script therefore defaults the service to `Asia/Shanghai` when neither `FACESIGN_TZ` nor `TZ` is configured. The package installs `tzdata` so the IANA timezone is available.
 
-If the school uses another timezone, set `FACESIGN_TZ=Region/City` in `/etc/conf.d/facesign` before starting the OpenRC service, or pass it when starting manually, for example `FACESIGN_TZ=Asia/Tokyo facesign-start`. Teacher devices should use the same school timezone.
+If the school uses another timezone, add `export FACESIGN_TZ=Region/City` to `/etc/conf.d/facesign` before starting the OpenRC service, or pass it when starting manually, for example `FACESIGN_TZ=Asia/Tokyo facesign-start`. Teacher devices should use the same school timezone.
 
 Do **not** install `gcompat` alongside sgerrand glibc. If `gcompat` is already installed, the script stops rather than removing it automatically, because other applications on the machine may depend on it.
 
