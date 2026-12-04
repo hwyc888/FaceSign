@@ -289,7 +289,8 @@ jobs:
               apk update
               apk fetch --recursive --output /out \
                 bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata openrc
-              apk index --allow-untrusted -o /out/APKINDEX.tar.gz /out/*.apk
+              cd /out
+              apk index --allow-untrusted -o APKINDEX.tar.gz *.apk
             '
             test -s "$repo_dir/APKINDEX.tar.gz"
             test -n "$(find "$repo_dir" -maxdepth 1 -name '*.apk' -print -quit)"
