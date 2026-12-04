@@ -52,7 +52,7 @@ jobs:
           grep -q 'tzdata' scripts/linux/install-alpine.sh
           grep -q 'tzdata' scripts/linux/install-deps.sh
           grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
-          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-service.sh; do
+          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-alpine-offline.sh scripts/linux/install-service.sh; do
             sh -n "$script"
             "$script" --help >/dev/null
           done
@@ -269,6 +269,52 @@ jobs:
           test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
           test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
 
+      - name: Build Alpine offline installer bundle
+        run: |
+          set -euo pipefail
+          mkdir -p alpine-offline
+          cp linux-packages/facesign_*_x86_64.apk alpine-offline/
+          cp linux-packages/glibc-2.35-r1.apk linux-packages/sgerrand.rsa.pub alpine-offline/
+          cp scripts/linux/install-alpine-offline.sh scripts/linux/install-service.sh scripts/linux/facesign.openrc alpine-offline/
+          cp README-ALPINE-OFFLINE.md alpine-offline/README.md
+          cp README-OFFLINE-AUTH.md alpine-offline/
+          cp models/by/README.md alpine-offline/MODELS-README.md
+
+          for image in alpine:3.23 alpine:3.24; do
+            alpine_version="${image#alpine:}"
+            repo_dir="$PWD/alpine-offline/alpine-$alpine_version/x86_64/repo"
+            mkdir -p "$repo_dir"
+            docker run --rm -v "$repo_dir:/out" "$image" sh -ec '
+              apk update
+              apk fetch --recursive --output /out \
+                bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata openrc
+              apk index --allow-untrusted -o /out/APKINDEX.tar.gz /out/*.apk
+            '
+            test -s "$repo_dir/APKINDEX.tar.gz"
+            test -n "$(find "$repo_dir" -maxdepth 1 -name '*.apk' -print -quit)"
+          done
+
+          (
+            cd alpine-offline
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Verify Alpine offline installer without network
+        run: |
+          set -euo pipefail
+          for image in alpine:3.23 alpine:3.24; do
+            docker run --rm --network none -v "$PWD/alpine-offline:/offline:ro" "$image" sh -ec '
+              /offline/install-alpine-offline.sh /offline
+              apk info -e facesign >/dev/null
+              apk info -e openrc >/dev/null
+              apk info -e tzdata >/dev/null
+              test -x /lib64/ld-linux-x86-64.so.2
+              test -x /etc/init.d/facesign
+              rc-update show | grep -q facesign
+            '
+          done
+
       - name: Verify native package-manager installation
         run: |
           set -euo pipefail
@@ -334,6 +380,15 @@ jobs:
           path: linux-packages/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload Alpine offline installer bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: facesign-alpine-offline-amd64
+          path: alpine-offline/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
 
       - name: Upload Ubuntu AMD64 package
         uses: actions/upload-artifact@v7
