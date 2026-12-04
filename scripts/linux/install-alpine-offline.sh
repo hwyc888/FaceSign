@@ -110,7 +110,7 @@ ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
 
 echo "Installing FaceSign without network access..."
 apk --repositories-file /dev/null --no-network add \
-  --allow-untrusted --no-cache --repository "$REPO_DIR" "$FACE_PACKAGE"
+  --allow-untrusted --no-cache "$FACE_PACKAGE"
 
 test -x /lib64/ld-linux-x86-64.so.2
 test -x /usr/bin/facesign
