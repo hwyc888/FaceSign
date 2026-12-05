@@ -21,7 +21,17 @@ facesign_pid_matches() {
   local pid="${1:-}"
   [[ -n "$pid" ]] || return 1
   kill -0 "$pid" 2>/dev/null || return 1
+
+  # Alpine's BusyBox ps may omit the executable path (or not support the
+  # GNU "args=" output format). /proc/<pid>/exe is the reliable Linux check.
+  local proc_exe
+  proc_exe="$(readlink "/proc/$pid/exe" 2>/dev/null || true)"
+  if [[ -n "$proc_exe" ]]; then
+    [[ "$proc_exe" == "$FACESIGN_BIN" ]]
+    return $?
+  fi
+
   local args
   args="$(ps -p "$pid" -o args= 2>/dev/null || true)"
-  [[ "$args" == *"$FACESIGN_BIN"* ]]
+  [[ "$args" == *"$FACESIGN_BIN"* || "$args" == *"$(basename "$FACESIGN_BIN")"* ]]
 }

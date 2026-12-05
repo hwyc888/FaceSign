@@ -2,13 +2,14 @@ name: Build FaceSign Ubuntu
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*', 'fix/alpine-*']
   pull_request:
-    branches: [main]
+    branches: [main, 'build/linux-distro-packages-alpine-compat-*']
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: write
 
 env:
   ORT_VERSION: '1.26.0'
@@ -33,6 +34,7 @@ jobs:
           command -v gcc
           command -v curl
           command -v unzip
+          command -v docker
           ldconfig -p | grep -q 'libstdc++.so.6'
           ldconfig -p | grep -q 'libgomp.so.1'
 
@@ -44,7 +46,25 @@ jobs:
           go vet ./...
           find internal/web/assets/js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --test scripts/admin-bulk-attendance-filters.test.cjs scripts/auto-class-seat-board.test.cjs scripts/photo-import-confirm-enrollment.test.cjs
-          for script in scripts/ubuntu/*.sh; do bash -n "$script"; done
+          for script in scripts/ubuntu/*.sh scripts/linux/*.sh; do bash -n "$script"; done
+          grep -q 'FACESIGN_TZ:-Asia/Shanghai' scripts/ubuntu/start.sh
+          grep -q 'export FACESIGN_TZ' scripts/linux/facesign.openrc
+          grep -q 'tzdata' scripts/linux/install-alpine.sh
+          grep -q 'tzdata' scripts/linux/install-deps.sh
+          grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
+          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-alpine-offline.sh scripts/linux/install-offline.sh scripts/linux/install-service.sh scripts/linux/facesign-activate; do
+            sh -n "$script"
+            sh "$script" --help >/dev/null
+          done
+          sh -n scripts/linux/facesign.openrc
+          grep -q '^Type=forking$' scripts/linux/facesign.service
+          grep -q '^ExecStart=/usr/bin/facesign-start$' scripts/linux/facesign.service
+          grep -q '^ExecStop=/usr/bin/facesign-stop$' scripts/linux/facesign.service
+          for script in scripts/linux/install-deb.sh scripts/linux/install-rpm.sh; do
+            bash -n "$script"
+            "$script" --help >/dev/null
+          done
+          for script in scripts/linux/facesign scripts/linux/facesign-start scripts/linux/facesign-stop scripts/linux/facesign-status; do sh -n "$script"; done
 
       - name: Download official ONNX Runtime CPU package from NuGet
         run: |
@@ -69,12 +89,34 @@ jobs:
             exit 1
           fi
 
-      - name: Build FaceSign Linux AMD64
+      - name: Build FaceSign Linux AMD64 (glibc 2.31 baseline)
         run: |
-          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
-            go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
-            -o dist/FaceSign ./cmd/facesign
-          chmod 755 dist/FaceSign
+          go_root="$(go env GOROOT)"
+          docker run --rm \
+            -e GITHUB_SHA="${GITHUB_SHA}" \
+            -v "$PWD:/src" \
+            -v "$go_root:/usr/local/go:ro" \
+            -w /src debian:11-slim sh -ec '
+              rm -f /etc/apt/sources.list.d/*
+              printf "%s\\n" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye main" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260801T000000Z bullseye-updates main" \
+                "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260801T000000Z bullseye-security main" \
+                > /etc/apt/sources.list
+              apt-get -o Acquire::Check-Valid-Until=false update
+              apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev git
+              export PATH=/usr/local/go/bin:$PATH
+              CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
+                go build -buildvcs=false -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA}" \
+                -o dist/FaceSign ./cmd/facesign
+              CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
+                go test -buildvcs=false -c -o linux-onnx-runtime-smoke.test ./internal/liveness
+              # Bundle glibc-compatible C++ runtimes for ONNX Runtime, using the
+              # same Debian 11 baseline as the FaceSign executable.
+              cp -L /usr/lib/x86_64-linux-gnu/libstdc++.so.6 dist/libstdc++.so.6
+              cp -L /lib/x86_64-linux-gnu/libgcc_s.so.1 dist/libgcc_s.so.1
+              chmod 755 dist/FaceSign dist/libstdc++.so.6 dist/libgcc_s.so.1 linux-onnx-runtime-smoke.test
+            '
           dist/FaceSign --help >/dev/null
 
       - name: Package runtime models and Ubuntu scripts
@@ -131,6 +173,8 @@ jobs:
       - name: Verify Ubuntu package
         run: |
           test -x dist/FaceSign
+          test -f dist/libstdc++.so.6
+          test -f dist/libgcc_s.so.1
           test -f dist/libonnxruntime.so.${ORT_VERSION}
           test -f dist/models/by/README.md
           if [[ -f models/by/scrfd_10g.onnx ]]; then
@@ -148,6 +192,211 @@ jobs:
             exit 1
           fi
 
+      - name: Verify glibc and Alpine runtime compatibility
+        run: |
+          set -euo pipefail
+          for image in debian:12-slim debian:13-slim ubuntu:22.04 ubuntu:24.04 ubuntu:26.04; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              apt-get update
+              apt-get install -y --no-install-recommends bash ca-certificates curl libatomic1 libstdc++6 libgomp1
+              ldd /app/FaceSign
+              ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
+          for image in rockylinux:9 rockylinux:10 almalinux:10 fedora:45; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              dnf install -y bash ca-certificates curl-minimal libatomic libstdc++ libgomp
+              ldd /app/FaceSign
+              ldd /app/libonnxruntime.so.1.26.0
+              LD_LIBRARY_PATH=/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
+          for image in alpine:3.22 alpine:3.23 alpine:3.24 alpine:3.25; do
+            docker run --rm -v "$PWD/dist:/app:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" "$image" sh -ec '
+              apk add --no-cache bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++
+              curl -fL --retry 3 --retry-all-errors https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub -o /etc/apk/keys/sgerrand.rsa.pub
+              curl -fL --retry 3 --retry-all-errors https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk -o /tmp/glibc-2.35-r1.apk
+              apk add --no-cache /tmp/glibc-2.35-r1.apk
+              mkdir -p /lib64
+              ln -sf /usr/glibc-compat/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
+              test -x /lib64/ld-linux-x86-64.so.2
+              test -f /usr/glibc-compat/lib/libresolv.so.2
+              test -f /app/libstdc++.so.6
+              test -f /app/libgcc_s.so.1
+              /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/app --list /app/FaceSign
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app /app/FaceSign --help >/dev/null
+              LD_LIBRARY_PATH=/usr/glibc-compat/lib:/app FACESIGN_TEST_ONNX_DLL=/app/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/app/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            '
+          done
+
+      - name: Package native Linux installers
+        env:
+          FACESIGN_PACKAGE_VERSION: 0.0.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/scripts/linux linux-packages
+          cp scripts/linux/* dist/scripts/linux/
+          cp README-LINUX.md dist/README-LINUX.md
+          cp README-OFFLINE-AUTH.md dist/README-OFFLINE-AUTH.md
+          chmod 755 dist/scripts/linux/* scripts/linux/*
+          rm -f dist/onnx-runtime-smoke.test
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
+          # Official Microsoft ONNX Runtime binaries require glibc. Bundle the
+          # signed sgerrand glibc APK for Alpine; do not install gcompat alongside it.
+          curl -fL --retry 3 --retry-all-errors \
+            https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.35-r1/glibc-2.35-r1.apk \
+            -o linux-packages/glibc-2.35-r1.apk
+          curl -fL --retry 3 --retry-all-errors \
+            https://alpine-pkgs.sgerrand.com/sgerrand.rsa.pub \
+            -o linux-packages/sgerrand.rsa.pub
+          nfpm package --config nfpm.yaml --packager deb --target linux-packages
+          nfpm package --config nfpm.yaml --packager rpm --target linux-packages
+          nfpm package --config nfpm.yaml --packager apk --target linux-packages
+          cp scripts/linux/install.sh scripts/linux/install-offline.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh scripts/linux/install-service.sh scripts/linux/facesign.service scripts/linux/facesign.openrc linux-packages/
+          cp README-LINUX.md linux-packages/README-LINUX.md
+          chmod 755 linux-packages/install.sh linux-packages/install-offline.sh linux-packages/install-deb.sh linux-packages/install-rpm.sh linux-packages/install-alpine.sh linux-packages/install-service.sh
+          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub install.sh install-offline.sh install-deb.sh install-rpm.sh install-alpine.sh install-service.sh facesign.service facesign.openrc README-LINUX.md > SHA256SUMS)
+          test -x linux-packages/install.sh
+          test -x linux-packages/install-offline.sh
+          test -x linux-packages/install-deb.sh
+          test -x linux-packages/install-rpm.sh
+          test -x linux-packages/install-alpine.sh
+          test -x linux-packages/install-service.sh
+          test -f linux-packages/facesign.service
+          test -f linux-packages/facesign.openrc
+          test -f linux-packages/README-LINUX.md
+          test -n "$(find linux-packages -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find linux-packages -maxdepth 1 -name '*.rpm' -print -quit)"
+          test -n "$(find linux-packages -maxdepth 1 -name '*.apk' -print -quit)"
+
+      - name: Build Alpine offline installer bundle
+        run: |
+          set -euo pipefail
+          rm -rf alpine-offline
+          mkdir -p alpine-offline
+          cp linux-packages/facesign_*_x86_64.apk alpine-offline/
+          cp linux-packages/glibc-2.35-r1.apk linux-packages/sgerrand.rsa.pub alpine-offline/
+          cp scripts/linux/install-alpine-offline.sh scripts/linux/install-offline.sh scripts/linux/install-service.sh scripts/linux/facesign.openrc alpine-offline/
+          cp README-ALPINE-OFFLINE.md alpine-offline/README.md
+          cp README-OFFLINE-AUTH.md alpine-offline/
+          cp models/by/README.md alpine-offline/MODELS-README.md
+          chmod 755 alpine-offline/install-alpine-offline.sh alpine-offline/install-offline.sh alpine-offline/install-service.sh
+
+          for image in alpine:3.22 alpine:3.23 alpine:3.24 alpine:3.25; do
+            alpine_version="${image#alpine:}"
+            apk_dir="$PWD/alpine-offline/alpine-$alpine_version/x86_64/apks"
+            mkdir -p "$apk_dir"
+            docker run --rm -v "$apk_dir:/out" "$image" sh -ec '
+              apk update
+              apk fetch --recursive --output /out \
+                bash ca-certificates curl ffmpeg libatomic libgcc libgomp libstdc++ tzdata openrc
+            '
+            test -n "$(find "$apk_dir" -maxdepth 1 -name '*.apk' -print -quit)"
+          done
+
+          (
+            cd alpine-offline
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Verify Alpine offline installer without network
+        run: |
+          set -euo pipefail
+          for image in alpine:3.22 alpine:3.23 alpine:3.24 alpine:3.25; do
+            docker run --rm --network none -v "$PWD/alpine-offline:/offline:ro" "$image" sh -ec '
+              /offline/install-offline.sh /offline
+              apk info -e facesign >/dev/null
+              apk info -e openrc >/dev/null
+              apk info -e tzdata >/dev/null
+              test -x /lib64/ld-linux-x86-64.so.2
+              test -x /etc/init.d/facesign
+              rc-update show | grep -q facesign
+            '
+          done
+
+      - name: Verify native package-manager installation
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" debian:13-slim sh -ec '
+            /packages/install-deb.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
+            ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
+            mkdir -p /tmp/facesign-test-bin
+            cat > /tmp/facesign-test-bin/systemctl <<'SYSTEMCTL'
+            #!/bin/sh
+            printf '%s\\n' "$*" >> /tmp/facesign-systemctl.log
+            SYSTEMCTL
+            chmod +x /tmp/facesign-test-bin/systemctl
+            PATH="/tmp/facesign-test-bin:$PATH" /opt/facesign/scripts/linux/install-service.sh
+            test -f /etc/systemd/system/facesign.service
+            grep -q 'enable facesign.service' /tmp/facesign-systemctl.log
+          '
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" rockylinux:10 sh -ec '
+            /packages/install-rpm.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
+            ldd /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
+          '
+          docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
+            /packages/install.sh /packages
+            test -s /etc/machine-id
+            machine_id="$(tr -d '\n' </etc/machine-id)"
+            [ "${#machine_id}" -eq 32 ]
+            case "$machine_id" in *[!0-9a-f]*) exit 1 ;; esac
+            facesign --offline-request /tmp/facesign.cpreq
+            test -s /tmp/facesign.cpreq
+            test -x /lib64/ld-linux-x86-64.so.2
+            test -f /usr/glibc-compat/lib/libresolv.so.2
+            test -f /opt/facesign/libstdc++.so.6
+            test -f /opt/facesign/libgcc_s.so.1
+            /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/opt/facesign --list /opt/facesign/FaceSign
+            LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
+            facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
+            apk add --no-cache openrc
+            cp /opt/facesign/scripts/linux/install-service.sh /tmp/install-service.sh
+            /tmp/install-service.sh
+            test -x /etc/init.d/facesign
+            rc-update show | grep -q facesign
+          '
+
+      - name: Upload native Linux packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: facesign-linux-native-packages-amd64
+          path: linux-packages/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Alpine offline installer bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: facesign-alpine-offline-amd64
+          path: alpine-offline/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
       - name: Upload Ubuntu AMD64 package
         uses: actions/upload-artifact@v7
         with:
@@ -155,3 +404,36 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+  cleanup-old-runs:
+    needs: build-ubuntu
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep current and previous successful Ubuntu build
+        uses: actions/github-script@v9
+        env:
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const currentRun = context.runId;
+            const workflowPath = process.env.GITHUB_WORKFLOW_REF.split('@')[0];
+            const workflowFile = workflowPath.substring(workflowPath.lastIndexOf('/') + 1);
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: workflowFile, per_page: 100,
+            });
+            const keep = new Set([currentRun]);
+            const previousSuccess = runs
+              .filter(run => run.id !== currentRun && run.status === 'completed' && run.conclusion === 'success')
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+            if (previousSuccess) keep.add(previousSuccess.id);
+            for (const run of runs) {
+              if (run.status !== 'completed' || keep.has(run.id)) continue;
+              try {
+                await github.rest.actions.deleteWorkflowRun({owner, repo, run_id: run.id});
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }

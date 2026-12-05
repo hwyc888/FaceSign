@@ -27,7 +27,8 @@ The authorized SCRFD and ArcFace ONNX files belong under `models/by/` with a mat
 - Embedded responsive web UI.
 - Local SQLite database.
 - Portable Windows operation; optional startup registration through FaceSignManager.
-- Optional Check Pass offline authorization for Windows and Ubuntu deployments. See [离线授权部署](README-OFFLINE-AUTH.md).
+- Mandatory Check Pass offline authorization for Windows and Linux packages. See [离线授权部署](README-OFFLINE-AUTH.md).
+- Native Linux packages for Debian/Ubuntu (.deb), Fedora/Rocky/AlmaLinux (.rpm), and Alpine (.apk); see [Linux packages](README-LINUX.md).
 - USB and RTSP camera support through the bundled FFmpeg runtime.
 
 ## Windows packages
@@ -62,6 +63,8 @@ If startup fails, check `facesign-error.log` beside the executable. If the direc
 
 Windows CI runs Go tests, vet, builds the Windows x64 executables, validates the current runtime model manifest, and creates package artifacts. End-to-end face recognition smoke tests require the authorized SCRFD and ArcFace weights to be supplied to the runner; they are not silently replaced by an older model.
 
-## Ubuntu deployment
+## Linux deployment
 
-Ubuntu 22.04/24.04 AMD64 build and process scripts: see [README-UBUNTU.md](README-UBUNTU.md). The GitHub Actions workflow publishes the `facesign-ubuntu-amd64-full` artifact.
+Native AMD64 `.deb`, `.rpm`, and `.apk` packages and dependency notes: see [README-LINUX.md](README-LINUX.md). The Alpine package uses the signed sgerrand `glibc` compatibility runtime (not `gcompat`) and is published only after Alpine ONNX Runtime smoke tests pass.
+
+Ubuntu-specific process scripts: see [README-UBUNTU.md](README-UBUNTU.md).
