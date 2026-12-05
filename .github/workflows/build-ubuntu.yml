@@ -258,6 +258,7 @@ jobs:
           chmod 755 linux-packages/install.sh linux-packages/install-offline.sh linux-packages/install-deb.sh linux-packages/install-rpm.sh linux-packages/install-alpine.sh linux-packages/install-service.sh
           (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub install.sh install-offline.sh install-deb.sh install-rpm.sh install-alpine.sh install-service.sh facesign.service facesign.openrc README-LINUX.md > SHA256SUMS)
           test -x linux-packages/install.sh
+          test -x linux-packages/install-offline.sh
           test -x linux-packages/install-deb.sh
           test -x linux-packages/install-rpm.sh
           test -x linux-packages/install-alpine.sh
@@ -330,7 +331,7 @@ jobs:
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
             facesign-activate --help >/dev/null
-            install-offline.sh --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
             mkdir -p /tmp/facesign-test-bin
             cat > /tmp/facesign-test-bin/systemctl <<'SYSTEMCTL'
             #!/bin/sh
@@ -353,7 +354,7 @@ jobs:
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
             facesign-activate --help >/dev/null
-            install-offline.sh --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
             /packages/install.sh /packages
@@ -371,7 +372,7 @@ jobs:
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
             facesign-activate --help >/dev/null
-            install-offline.sh --help >/dev/null
+            /packages/install-offline.sh --help >/dev/null
             apk add --no-cache openrc
             cp /opt/facesign/scripts/linux/install-service.sh /tmp/install-service.sh
             /tmp/install-service.sh

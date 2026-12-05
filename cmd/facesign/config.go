@@ -61,7 +61,7 @@ func loadConfig() (config, error) {
 
 	// A license is required for every normal FaceSign startup. Keep the old
 	// flag for installed tasks, but never accept a disabled license gate.
-	if !cfg.OfflineAuth && cfg.OfflineRequest == "" && cfg.OfflineImport == "" {
+	if !cfg.OfflineAuth && cfg.OfflineRequest == "" && cfg.OfflineImport == "" && !cfg.OfflinePortal {
 		return config{}, fmt.Errorf("FaceSign 授权验证不可关闭，请先导入 Check Pass 授权文件")
 	}
 	cfg.OfflineAuth = true
