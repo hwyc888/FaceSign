@@ -10,8 +10,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/url"
-	"strconv"
 	"os"
 	"path/filepath"
 	"sort"
@@ -159,13 +157,16 @@ func offlineAuthorizationHandler(cfg config, license *offlineauth.License, reque
 		_, _ = w.Write(request)
 	})
 	mux.HandleFunc(basePath+"/import", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || !sameOriginActivationRequest(r) {
-			http.Error(w, "Forbidden: activation page origin does not match this server; reopen the exact URL printed by facesign-activate", http.StatusForbidden)
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		// The activation URL and hidden form field carry a cryptographically
+		// random 256-bit capability token. Validate that token rather than
+		// relying on Origin, which is frequently rewritten by LAN proxies.
 		r.Body = http.MaxBytesReader(w, r.Body, 8192)
 		if err := r.ParseMultipartForm(8192); err != nil || r.FormValue("token") != token {
-			http.Error(w, "无效的授权请求，请刷新授权页面后重试。", http.StatusBadRequest)
+			http.Error(w, "授权页面已过期或请求令牌无效。请重新运行 facesign-activate 并使用新页面。", http.StatusForbidden)
 			return
 		}
 		uploaded, header, err := r.FormFile("license")
@@ -218,61 +219,6 @@ func offlineAuthorizationHandler(cfg config, license *offlineauth.License, reque
 	return mux
 }
 
-// sameOriginActivationRequest accepts the current HTTP/HTTPS origin and
-// falls back to Referer only for browsers that omit the Origin header.
-// The per-session random form token remains an additional CSRF protection.
-func sameOriginActivationRequest(r *http.Request) bool {
-	rawOrigin := r.Header.Get("Origin")
-	if rawOrigin == "" {
-		rawOrigin = r.Header.Get("Referer")
-	} else {
-		parsed, err := url.Parse(rawOrigin)
-		if err != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
-			return false
-		}
-	}
-	parsed, err := url.Parse(rawOrigin)
-	if err != nil || parsed.User != nil || parsed.Host == "" {
-		return false
-	}
-	return sameActivationAuthority(parsed.Scheme, parsed.Host, r.Host)
-}
-
-func sameActivationAuthority(scheme, originHost, requestHost string) bool {
-	scheme = strings.ToLower(scheme)
-	if scheme != "http" && scheme != "https" {
-		return false
-	}
-	normalize := func(authority string) (string, bool) {
-		parsed, err := url.Parse("//" + authority)
-		if err != nil || parsed.User != nil || parsed.Hostname() == "" || parsed.Path != "" {
-			return "", false
-		}
-		host := strings.TrimSuffix(strings.ToLower(parsed.Hostname()), ".")
-		port := parsed.Port()
-		if port == "" {
-			if scheme == "https" {
-				port = "443"
-			} else {
-				port = "80"
-			}
-		}
-		portNumber, err := strconv.Atoi(port)
-		if err != nil || portNumber < 1 || portNumber > 65535 {
-			return "", false
-		}
-		if ip := net.ParseIP(host); ip != nil {
-			host = ip.String()
-		}
-		return net.JoinHostPort(host, strconv.Itoa(portNumber)), true
-	}
-	origin, ok := normalize(originHost)
-	if !ok {
-		return false
-	}
-	request, ok := normalize(requestHost)
-	return ok && origin == request
-}
 func offlinePortalURLs(addr net.Addr, basePath string) []string {
 	host, port, err := net.SplitHostPort(addr.String())
 	if err != nil {

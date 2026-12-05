@@ -82,7 +82,7 @@ func TestOfflineAuthorizationPortalExportsRequestAndImportsSignedLicense(t *test
 
 	importRequest := httptest.NewRequest(http.MethodPost, basePath+"/import", &body)
 	importRequest.Host = "facesign.test"
-	importRequest.Header.Set("Origin", "http://facesign.test")
+	importRequest.Header.Set("Origin", "http://different-host.example.test")
 	importRequest.Header.Set("Content-Type", writer.FormDataContentType())
 	importResponse := httptest.NewRecorder()
 	handler.ServeHTTP(importResponse, importRequest)
@@ -99,7 +99,7 @@ func TestOfflineAuthorizationPortalExportsRequestAndImportsSignedLicense(t *test
 	}
 }
 
-func TestOfflineAuthorizationPortalRejectsCrossOriginImport(t *testing.T) {
+func TestOfflineAuthorizationPortalRejectsInvalidCapabilityToken(t *testing.T) {
 	dataPath := filepath.Join(t.TempDir(), "facesign.db")
 	serverPublic, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -117,48 +117,17 @@ func TestOfflineAuthorizationPortalRejectsCrossOriginImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, request, device.DeviceHash, "test-token", make(chan struct{}))
-	req := httptest.NewRequest(http.MethodPost, "/activate/test-token/import", strings.NewReader("ignored"))
+	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, request, device.DeviceHash, "real-token", make(chan struct{}))
+	req := httptest.NewRequest(http.MethodPost, "/activate/real-token/import", strings.NewReader("ignored"))
 	req.Host = "facesign.test"
 	req.Header.Set("Origin", "http://attacker.test")
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, req)
 	if response.Code != http.StatusForbidden {
-		t.Fatalf("cross-origin import status=%d, want %d", response.Code, http.StatusForbidden)
+		t.Fatalf("invalid capability token status=%d, want %d", response.Code, http.StatusForbidden)
 	}
-}
-
-func TestSameOriginActivationRequest(t *testing.T) {
-	tests := []struct {
-		name       string
-		host       string
-		origin     string
-		referer    string
-		want       bool
-	}{
-		{name: "http same host and port", host: "192.168.1.20:8765", origin: "http://192.168.1.20:8765", want: true},
-		{name: "https reverse proxy", host: "facesign.example.test", origin: "https://facesign.example.test", want: true},
-		{name: "https explicit default port", host: "facesign.example.test", origin: "https://facesign.example.test:443", want: true},
-		{name: "same origin referer fallback", host: "facesign.example.test:8765", referer: "http://facesign.example.test:8765/activate/token", want: true},
-		{name: "cross origin", host: "facesign.example.test:8765", origin: "http://attacker.example.test:8765", want: false},
-		{name: "null origin", host: "facesign.example.test:8765", origin: "null", want: false},
-		{name: "missing origin and referer", host: "facesign.example.test:8765", want: false},
-		{name: "invalid scheme", host: "facesign.example.test:8765", origin: "javascript://facesign.example.test:8765", want: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "http://"+tt.host+"/activate/token/import", nil)
-			req.Host = tt.host
-			if tt.origin != "" {
-				req.Header.Set("Origin", tt.origin)
-			}
-			if tt.referer != "" {
-				req.Header.Set("Referer", tt.referer)
-			}
-			if got := sameOriginActivationRequest(req); got != tt.want {
-				t.Fatalf("sameOriginActivationRequest() = %v, want %v", got, tt.want)
-			}
-		})
+	if !strings.Contains(response.Body.String(), "令牌无效") {
+		t.Fatalf("unexpected invalid-token response: %s", response.Body.String())
 	}
 }
 
