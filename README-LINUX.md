@@ -27,7 +27,7 @@ Optionally verify the downloaded files before installation:
 sha256sum -c SHA256SUMS
 ```
 
-For offline installation, run `sudo ./install-offline.sh`. It detects the current Linux distribution and never downloads dependencies. Alpine uses the bundled recursive APK set; Debian/RPM require dependencies to be preinstalled or included under `debian/` or `rpm/`.
+For offline installation, run `sudo ./install-offline.sh`. It detects the current Linux distribution and never downloads dependencies. The native package ZIP does not contain a complete dependency repository: Debian/RPM dependencies must be preinstalled or included under `debian/` or `rpm/`. For a fully offline Alpine installation, download the separate GitHub artifact `facesign-alpine-offline-amd64`; that artifact contains the recursive APK sets for Alpine 3.23/3.24/3.25.
 
 ## 2. One-command installation
 
@@ -38,7 +38,7 @@ chmod +x install.sh install-deb.sh install-rpm.sh install-alpine.sh
 sudo ./install.sh
 ```
 
-When run in an interactive terminal and no license is installed, the installer opens a temporary activation page and prints the LAN URL. Download the device request, have the Check Pass administrator sign it, then upload the returned `.cplic` file on that page. Set `FACESIGN_SKIP_ACTIVATION=1` to skip this step.
+When run in an interactive terminal and no license is installed, the installer opens a temporary activation page and prints the LAN URL. Download the device request, have the Check Pass administrator sign it, then upload the returned `.cplic` file on that page. Use `sudo env FACESIGN_SKIP_ACTIVATION=1 ./install.sh` to skip this step.
 
 `install.sh` reads `/etc/os-release` and automatically selects the correct package installer. You can pass another directory if the package files are stored elsewhere:
 
@@ -119,15 +119,13 @@ The separately licensed SCRFD/ArcFace weights are not redistributed by this repo
 - `/opt/facesign/models/by/arcface_w600k_r50.onnx`
 - `/opt/facesign/models/by/SHA256SUMS`
 
-Create and import the device-bound Check Pass offline license using the same system account and data directory:
+The installer normally opens the browser activation page automatically. If you skipped activation or need to renew the license, run:
 
 ```bash
-sudo facesign --offline-request ./facesign.cpreq
-# Submit facesign.cpreq to the Check Pass administrator and obtain facesign.cplic.
-sudo facesign --offline-import ./facesign.cplic
-sudo facesign-start
-sudo facesign-status
+sudo facesign-activate
 ```
+
+For advanced/manual deployments, the CLI still supports `facesign --offline-request FILE.cpreq` and `facesign --offline-import FILE.cplic`; both commands must use the same data directory and system identity as the service.
 
 Stop the service with:
 

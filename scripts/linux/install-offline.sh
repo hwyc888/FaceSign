@@ -54,7 +54,8 @@ activate_if_needed() {
 case "${ID:-}" in
   alpine)
     if [ ! -x "$SCRIPT_DIR/install-alpine-offline.sh" ]; then
-      echo "The Alpine offline installer is missing from this bundle." >&2
+      echo "This is not the complete Alpine offline bundle." >&2
+      echo "Download the GitHub artifact facesign-alpine-offline-amd64, extract it, and run its install-offline.sh." >&2
       exit 1
     fi
     exec "$SCRIPT_DIR/install-alpine-offline.sh" "$BUNDLE_DIR"
