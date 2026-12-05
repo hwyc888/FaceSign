@@ -39,14 +39,15 @@ func TestOfflineAuthorizationPortalExportsRequestAndImportsSignedLicense(t *test
 	}
 
 	accepted := make(chan struct{})
-	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, deviceRequest, "test-token", accepted)
+	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, deviceRequest, device.DeviceHash, "test-token", accepted)
 	basePath := "/activate/test-token"
 
 	page := httptest.NewRecorder()
 	handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, basePath, nil))
 	if page.Code != http.StatusOK ||
 		!strings.Contains(page.Body.String(), basePath+"/device-request") ||
-		!strings.Contains(page.Body.String(), basePath+"/import") {
+		!strings.Contains(page.Body.String(), basePath+"/import") ||
+		!strings.Contains(page.Body.String(), device.DeviceHash) {
 		t.Fatalf("activation page did not contain tokenized request/import links: status=%d body=%s", page.Code, page.Body.String())
 	}
 
@@ -112,7 +113,11 @@ func TestOfflineAuthorizationPortalRejectsCrossOriginImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, request, "test-token", make(chan struct{}))
+	device, err := protocol.VerifyOfflineRequest(string(request))
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := offlineAuthorizationHandler(config{DataPath: dataPath}, license, request, device.DeviceHash, "test-token", make(chan struct{}))
 	req := httptest.NewRequest(http.MethodPost, "/activate/test-token/import", strings.NewReader("ignored"))
 	req.Host = "facesign.test"
 	req.Header.Set("Origin", "http://attacker.test")

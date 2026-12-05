@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hwyc888/FaceSign/internal/checkpasssdk/protocol"
 	"github.com/hwyc888/FaceSign/internal/offlineauth"
 )
 
@@ -38,6 +39,7 @@ small{display:block;margin-top:22px;color:#6b7280;line-height:1.7}
 <h1>FaceSign 设备授权</h1>
 <p>此页面用于为当前服务器申请和导入 Check Pass 离线授权。完成授权后，FaceSign 才能启动签到服务。</p>
 <div class="step"><h2>第一步：导出本机硬件码</h2>
+<p>本机硬件码：<code>{{DEVICE_HASH}}</code>。此硬件码与当前服务器绑定。</p>
 <p>下载设备申请文件（.cpreq）。该文件包含本机设备指纹和设备公钥，请勿使用其他服务器的申请文件。</p>
 <a href="{{BASE_PATH}}/device-request">下载 FaceSign 设备申请文件（.cpreq）</a></div>
 <div class="step"><h2>第二步：在 Check Pass 管理端签发</h2>
@@ -79,9 +81,13 @@ func serveOfflineAuthorization(cfg config, license *offlineauth.License, logger 
 		return err
 	}
 	token := base64.RawURLEncoding.EncodeToString(nonce)
+	device, err := protocol.VerifyOfflineRequest(string(request))
+	if err != nil {
+		return fmt.Errorf("无法读取本机硬件码: %w", err)
+	}
 	basePath := "/activate/" + token
 	accepted := make(chan struct{})
-	handler := offlineAuthorizationHandler(cfg, license, request, token, accepted)
+	handler := offlineAuthorizationHandler(cfg, license, request, device.DeviceHash, token, accepted)
 	srv := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -117,10 +123,11 @@ func serveOfflineAuthorization(cfg config, license *offlineauth.License, logger 
 	return srv.Shutdown(ctx)
 }
 
-func offlineAuthorizationHandler(cfg config, license *offlineauth.License, request []byte, token string, accepted chan struct{}) http.Handler {
+func offlineAuthorizationHandler(cfg config, license *offlineauth.License, request []byte, deviceHash, token string, accepted chan struct{}) http.Handler {
 	basePath := "/activate/" + token
 	page := strings.ReplaceAll(offlineLicensePage, "{{TOKEN}}", token)
 	page = strings.ReplaceAll(page, "{{BASE_PATH}}", basePath)
+	page = strings.ReplaceAll(page, "{{DEVICE_HASH}}", deviceHash)
 	var acceptedOnce sync.Once
 	mux := http.NewServeMux()
 
