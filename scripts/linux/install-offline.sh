@@ -42,6 +42,17 @@ if [ ! -r /etc/os-release ]; then
 fi
 . /etc/os-release
 
+# Normalize common derivatives using their declared OS family.
+case "${ID:-}" in
+  alpine|debian|ubuntu|linuxmint|pop|elementary|zorin|fedora|rocky|almalinux|rhel|centos|ol|amzn) ;;
+  *)
+    case " ${ID_LIKE:-} " in
+      *debian*|*ubuntu*) ID=debian ;;
+      *rhel*|*fedora*) ID=fedora ;;
+    esac
+    ;;
+esac
+
 activate_if_needed() {
   if [ -t 0 ] && [ "${FACESIGN_SKIP_ACTIVATION:-0}" != "1" ] && [ ! -s /var/lib/facesign/check-pass/facesign.cplic ]; then
     echo "Opening the temporary FaceSign activation page..."
