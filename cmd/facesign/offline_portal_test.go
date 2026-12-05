@@ -128,6 +128,40 @@ func TestOfflineAuthorizationPortalRejectsCrossOriginImport(t *testing.T) {
 	}
 }
 
+func TestSameOriginActivationRequest(t *testing.T) {
+	tests := []struct {
+		name       string
+		host       string
+		origin     string
+		referer    string
+		want       bool
+	}{
+		{name: "http same host and port", host: "192.168.1.20:8765", origin: "http://192.168.1.20:8765", want: true},
+		{name: "https reverse proxy", host: "facesign.example.test", origin: "https://facesign.example.test", want: true},
+		{name: "https explicit default port", host: "facesign.example.test", origin: "https://facesign.example.test:443", want: true},
+		{name: "same origin referer fallback", host: "facesign.example.test:8765", referer: "http://facesign.example.test:8765/activate/token", want: true},
+		{name: "cross origin", host: "facesign.example.test:8765", origin: "http://attacker.example.test:8765", want: false},
+		{name: "null origin", host: "facesign.example.test:8765", origin: "null", want: false},
+		{name: "missing origin and referer", host: "facesign.example.test:8765", want: false},
+		{name: "invalid scheme", host: "facesign.example.test:8765", origin: "javascript://facesign.example.test:8765", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "http://"+tt.host+"/activate/token/import", nil)
+			req.Host = tt.host
+			if tt.origin != "" {
+				req.Header.Set("Origin", tt.origin)
+			}
+			if tt.referer != "" {
+				req.Header.Set("Referer", tt.referer)
+			}
+			if got := sameOriginActivationRequest(req); got != tt.want {
+				t.Fatalf("sameOriginActivationRequest() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestOfflinePortalURLsListReachableInterfaceAddresses(t *testing.T) {
 	urls := offlinePortalURLs(&net.TCPAddr{IP: net.IPv4zero, Port: 8765}, "/activate/token")
 	if len(urls) == 0 {
