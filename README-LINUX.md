@@ -73,7 +73,7 @@ sudo ./install-rpm.sh
 
 The script uses DNF, or YUM where DNF is unavailable, to install the local `.rpm` and resolve its dependencies. FFmpeg availability depends on the enabled repositories; it is needed for RTSP/network-camera decoding.
 
-### Alpine Linux 3.23/3.24
+### Alpine Linux 3.22/3.23/3.24/3.25
 
 Run as root:
 
