@@ -15,7 +15,8 @@ All packages in this build target **x86_64 / AMD64**. ARM64 packages are not inc
 Download the GitHub Actions artifact named `facesign-linux-native-packages-amd64` from a successful **Build FaceSign Ubuntu** run. Extract the ZIP and keep all extracted files together.
 
 The folder should contain:
-- `install.sh` and the three distribution-specific installer scripts
+- `install.sh` for automatic online installation and `install-offline.sh` for local-package installation
+- the distribution-specific installer scripts
 - one FaceSign package: `.deb`, `.rpm` or `.apk`
 - for Alpine: `glibc-2.35-r1.apk` and `sgerrand.rsa.pub`
 - `README-LINUX.md` and `SHA256SUMS`
@@ -26,6 +27,8 @@ Optionally verify the downloaded files before installation:
 sha256sum -c SHA256SUMS
 ```
 
+For offline installation, run `sudo ./install-offline.sh`. It detects the current Linux distribution and never downloads dependencies. Alpine uses the bundled recursive APK set; Debian/RPM require dependencies to be preinstalled or included under `debian/` or `rpm/`.
+
 ## 2. One-command installation
 
 On Debian, Ubuntu, Fedora, Rocky or AlmaLinux, open a terminal in the extracted folder and run:
@@ -34,6 +37,8 @@ On Debian, Ubuntu, Fedora, Rocky or AlmaLinux, open a terminal in the extracted 
 chmod +x install.sh install-deb.sh install-rpm.sh install-alpine.sh
 sudo ./install.sh
 ```
+
+When run in an interactive terminal and no license is installed, the installer opens a temporary activation page and prints the LAN URL. Download the device request, have the Check Pass administrator sign it, then upload the returned `.cplic` file on that page. Set `FACESIGN_SKIP_ACTIVATION=1` to skip this step.
 
 `install.sh` reads `/etc/os-release` and automatically selects the correct package installer. You can pass another directory if the package files are stored elsewhere:
 
@@ -96,6 +101,16 @@ The sgerrand glibc APK is a third-party compatibility package, not maintained by
 
 The package installs FaceSign under `/opt/facesign` and command wrappers under `/usr/bin`.
 
+At any time, open the temporary hardware-request and certificate-import page with:
+
+```bash
+sudo facesign-activate
+```
+
+The command prints a temporary URL for the server's LAN addresses on port 8765. Open it from a browser on the same trusted network, download the `.cpreq` request, have the Check Pass administrator issue a signed `.cplic`, and upload it on the page. The portal closes after successful import. If the models are already installed, the command starts the registered service; otherwise it tells you to install the models and start the service afterwards. To renew an expired license, run `facesign-activate` again.
+
+The temporary portal uses HTTP on the trusted LAN because it only transfers a signed device request and certificate. Do not expose port 8765 to the public Internet; the portal closes after successful import. The attendance application continues to use its separate HTTPS listener.
+
 On minimal Linux installations where `/etc/machine-id` is missing or empty (including Alpine), the package post-install hook creates a persistent random 32-character machine ID once. Keep this file on the same host: do not delete it or copy it to another server. If an offline authorization request was created on a different host or before the machine ID was initialized, create a new request on this server and have it signed again.
 
 The separately licensed SCRFD/ArcFace weights are not redistributed by this repository. Place the licensed files and checksum manifest here:
@@ -124,9 +139,9 @@ The package post-install hook automatically registers FaceSign for boot startup 
 
 ```bash
 sudo /opt/facesign/scripts/linux/install-service.sh
+```
 
 If you copied `install-service.sh` to `/opt/facesign` manually, it can also find the packaged service definitions under `/opt/facesign/scripts/linux`. Prefer running the packaged script from that directory.
-```
 
 ### Service management
 

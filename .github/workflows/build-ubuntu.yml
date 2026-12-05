@@ -52,7 +52,7 @@ jobs:
           grep -q 'tzdata' scripts/linux/install-alpine.sh
           grep -q 'tzdata' scripts/linux/install-deps.sh
           grep -A 10 '^  apk:' nfpm.yaml | grep -q 'tzdata'
-          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-alpine-offline.sh scripts/linux/install-service.sh; do
+          for script in scripts/linux/install.sh scripts/linux/install-alpine.sh scripts/linux/install-alpine-offline.sh scripts/linux/install-offline.sh scripts/linux/install-service.sh scripts/linux/facesign-activate; do
             sh -n "$script"
             sh "$script" --help >/dev/null
           done
@@ -253,10 +253,10 @@ jobs:
           nfpm package --config nfpm.yaml --packager deb --target linux-packages
           nfpm package --config nfpm.yaml --packager rpm --target linux-packages
           nfpm package --config nfpm.yaml --packager apk --target linux-packages
-          cp scripts/linux/install.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh scripts/linux/install-service.sh scripts/linux/facesign.service scripts/linux/facesign.openrc linux-packages/
+          cp scripts/linux/install.sh scripts/linux/install-offline.sh scripts/linux/install-deb.sh scripts/linux/install-rpm.sh scripts/linux/install-alpine.sh scripts/linux/install-service.sh scripts/linux/facesign.service scripts/linux/facesign.openrc linux-packages/
           cp README-LINUX.md linux-packages/README-LINUX.md
-          chmod 755 linux-packages/install.sh linux-packages/install-deb.sh linux-packages/install-rpm.sh linux-packages/install-alpine.sh linux-packages/install-service.sh
-          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub install.sh install-deb.sh install-rpm.sh install-alpine.sh install-service.sh facesign.service facesign.openrc README-LINUX.md > SHA256SUMS)
+          chmod 755 linux-packages/install.sh linux-packages/install-offline.sh linux-packages/install-deb.sh linux-packages/install-rpm.sh linux-packages/install-alpine.sh linux-packages/install-service.sh
+          (cd linux-packages && sha256sum *.deb *.rpm *.apk glibc-2.35-r1.apk sgerrand.rsa.pub install.sh install-offline.sh install-deb.sh install-rpm.sh install-alpine.sh install-service.sh facesign.service facesign.openrc README-LINUX.md > SHA256SUMS)
           test -x linux-packages/install.sh
           test -x linux-packages/install-deb.sh
           test -x linux-packages/install-rpm.sh
@@ -276,11 +276,11 @@ jobs:
           mkdir -p alpine-offline
           cp linux-packages/facesign_*_x86_64.apk alpine-offline/
           cp linux-packages/glibc-2.35-r1.apk linux-packages/sgerrand.rsa.pub alpine-offline/
-          cp scripts/linux/install-alpine-offline.sh scripts/linux/install-service.sh scripts/linux/facesign.openrc alpine-offline/
+          cp scripts/linux/install-alpine-offline.sh scripts/linux/install-offline.sh scripts/linux/install-service.sh scripts/linux/facesign.openrc alpine-offline/
           cp README-ALPINE-OFFLINE.md alpine-offline/README.md
           cp README-OFFLINE-AUTH.md alpine-offline/
           cp models/by/README.md alpine-offline/MODELS-README.md
-          chmod 755 alpine-offline/install-alpine-offline.sh alpine-offline/install-service.sh
+          chmod 755 alpine-offline/install-alpine-offline.sh alpine-offline/install-offline.sh alpine-offline/install-service.sh
 
           for image in alpine:3.23 alpine:3.24 alpine:3.25; do
             alpine_version="${image#alpine:}"
@@ -305,7 +305,7 @@ jobs:
           set -euo pipefail
           for image in alpine:3.23 alpine:3.24 alpine:3.25; do
             docker run --rm --network none -v "$PWD/alpine-offline:/offline:ro" "$image" sh -ec '
-              /offline/install-alpine-offline.sh /offline
+              /offline/install-offline.sh /offline
               apk info -e facesign >/dev/null
               apk info -e openrc >/dev/null
               apk info -e tzdata >/dev/null
@@ -329,6 +329,8 @@ jobs:
             ldd /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            install-offline.sh --help >/dev/null
             mkdir -p /tmp/facesign-test-bin
             cat > /tmp/facesign-test-bin/systemctl <<'SYSTEMCTL'
             #!/bin/sh
@@ -350,6 +352,8 @@ jobs:
             ldd /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            install-offline.sh --help >/dev/null
           '
           docker run --rm -v "$PWD/linux-packages:/packages:ro" -v "$PWD/linux-onnx-runtime-smoke.test:/smoke:ro" alpine:3.24 sh -ec '
             /packages/install.sh /packages
@@ -366,6 +370,8 @@ jobs:
             /lib/ld-linux-x86-64.so.2 --library-path /usr/glibc-compat/lib:/opt/facesign --list /opt/facesign/FaceSign
             LD_LIBRARY_PATH=/usr/glibc-compat/lib:/opt/facesign FACESIGN_TEST_ONNX_DLL=/opt/facesign/libonnxruntime.so.1.26.0 FACESIGN_TEST_SILENT_V2_MODEL=/opt/facesign/models/MiniFASNetV2.onnx /smoke -test.run "^TestSilentFaceModelRuntime$" -test.v
             facesign --help >/dev/null
+            facesign-activate --help >/dev/null
+            install-offline.sh --help >/dev/null
             apk add --no-cache openrc
             cp /opt/facesign/scripts/linux/install-service.sh /tmp/install-service.sh
             /tmp/install-service.sh

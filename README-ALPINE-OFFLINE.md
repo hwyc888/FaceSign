@@ -22,8 +22,8 @@ The installer uses only the packages inside this bundle. It disables APK network
 ```sh
 su -
 cd /path/to/facesign-alpine-offline
-chmod +x install-alpine-offline.sh
-./install-alpine-offline.sh
+chmod +x install-offline.sh
+./install-offline.sh
 ```
 
 The installer detects whether the server is Alpine 3.23, 3.24 or 3.25 and selects the matching local APK repository automatically. Internet access is not required.
@@ -59,7 +59,9 @@ Place the authorized model files and checksum manifest in:
 
 `/opt/facesign/models/by/`
 
-Then create the device request and import the signed license according to `README-OFFLINE-AUTH.md`.
+The installer opens the temporary FaceSign activation page when run interactively and no license is present. From a browser on the same trusted LAN, download the `.cpreq` file, have the Check Pass administrator issue the signed `.cplic`, and upload it on the page. You can reopen this page later with `facesign-activate` to renew a license. If the installer is run without a TTY, run `facesign-activate` manually after installation.
+
+The unified `install-offline.sh` detects the current distribution and selects the matching offline installer. This artifact contains the complete offline dependency set for Alpine; Debian/RPM require their dependencies to be preinstalled or supplied in the matching local package folders.
 
 ## 4. Integrity check
 
