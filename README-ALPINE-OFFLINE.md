@@ -1,6 +1,6 @@
 # FaceSign Alpine Offline Installer (AMD64)
 
-This is a single offline installation bundle for FaceSign on **Alpine Linux 3.23, 3.24 and 3.25, x86_64**.
+This is a single offline installation bundle for FaceSign on **Alpine Linux 3.22, 3.23, 3.24 and 3.25, x86_64**.
 
 It contains:
 - FaceSign APK
@@ -26,7 +26,7 @@ chmod +x install-offline.sh
 ./install-offline.sh
 ```
 
-The installer detects whether the server is Alpine 3.23, 3.24 or 3.25 and selects the matching local APK repository automatically. Internet access is not required.
+The installer detects whether the server is Alpine 3.22, 3.23, 3.24 or 3.25 and selects the matching local APK repository automatically. Internet access is not required.
 
 Do not install `gcompat` alongside the bundled sgerrand glibc compatibility package. The installer stops if it detects `gcompat`, rather than removing a package that other software may need.
 
@@ -73,7 +73,7 @@ sha256sum -c SHA256SUMS
 
 ## 5. Compatibility
 
-- Alpine Linux 3.23 / 3.24 / 3.25
+- Alpine Linux 3.22 / 3.23 / 3.24 / 3.25
 - AMD64 / x86_64
 - An already-installed Alpine system with its base `apk` package manager
 - No internet connection required during FaceSign package installation

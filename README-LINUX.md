@@ -6,7 +6,7 @@ This installer bundle contains native Linux packages and matching installation s
 |---|---|---|---|
 | Debian / Ubuntu | `.deb` | Debian 12/13, Ubuntu 22.04/24.04/26.04 | `install-deb.sh` |
 | RHEL-compatible / Fedora | `.rpm` | Rocky Linux 9/10, AlmaLinux 10, Fedora 45 | `install-rpm.sh` |
-| Alpine Linux | `.apk` | Alpine 3.23/3.24 | `install-alpine.sh` |
+| Alpine Linux | `.apk` | Alpine 3.22/3.23/3.24/3.25 | `install-alpine.sh` |
 
 All packages in this build target **x86_64 / AMD64**. ARM64 packages are not included. Arch Linux and openSUSE do not have native packages in this bundle.
 
@@ -27,7 +27,7 @@ Optionally verify the downloaded files before installation:
 sha256sum -c SHA256SUMS
 ```
 
-For offline installation, run `sudo ./install-offline.sh`. It detects the current Linux distribution and never downloads dependencies. The native package ZIP does not contain a complete dependency repository: Debian/RPM dependencies must be preinstalled or included under `debian/` or `rpm/`. For a fully offline Alpine installation, download the separate GitHub artifact `facesign-alpine-offline-amd64`; that artifact contains the recursive APK sets for Alpine 3.23/3.24/3.25.
+For offline installation, run `sudo ./install-offline.sh`. It detects the current Linux distribution and never downloads dependencies. The native package ZIP does not contain a complete dependency repository: Debian/RPM dependencies must be preinstalled or included under `debian/` or `rpm/`. For a fully offline Alpine installation, download the separate GitHub artifact `facesign-alpine-offline-amd64`; that artifact contains the recursive APK sets for Alpine 3.22/3.23/3.24/3.25.
 
 ## 2. One-command installation
 

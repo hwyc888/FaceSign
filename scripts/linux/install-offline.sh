@@ -11,7 +11,7 @@ Usage:
   sudo ./install-offline.sh [BUNDLE_DIR]
 
 The installer detects the current distribution:
-  Alpine       uses the bundled Alpine 3.23/3.24/3.25 dependency repository
+  Alpine       uses the bundled Alpine 3.22/3.23/3.24/3.25 dependency repository
   Debian/Ubuntu installs local .deb files without downloading dependencies
   Fedora/Rocky/Alma installs local .rpm files with repositories disabled
 
