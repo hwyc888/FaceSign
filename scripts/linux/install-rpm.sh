@@ -56,5 +56,9 @@ else
 fi
 
 echo "FaceSign installed successfully."
-echo "Next: sudo facesign --offline-request ./facesign.cpreq"
-echo "Then: sudo facesign-start"
+if [[ -t 0 && "${FACESIGN_SKIP_ACTIVATION:-0}" != "1" && ! -s /var/lib/facesign/check-pass/facesign.cplic ]]; then
+  echo "Opening the temporary FaceSign activation page. Use a browser on this server's trusted LAN."
+  facesign-activate
+else
+  echo "Next: run sudo facesign-activate to export the device request and import the signed .cplic license."
+fi

@@ -89,5 +89,9 @@ apk add --allow-untrusted "$FACE_PACKAGE"
 
 test -x /lib64/ld-linux-x86-64.so.2
 echo "FaceSign installed successfully on Alpine."
-echo "Next: facesign --offline-request ./facesign.cpreq"
-echo "Then: facesign-start"
+if [ -t 0 ] && [ "${FACESIGN_SKIP_ACTIVATION:-0}" != "1" ] && [ ! -s /var/lib/facesign/check-pass/facesign.cplic ]; then
+  echo "Opening the temporary FaceSign activation page. Use a browser on this server's trusted LAN."
+  facesign-activate
+else
+  echo "Next: run facesign-activate to export the device request and import the signed .cplic license."
+fi

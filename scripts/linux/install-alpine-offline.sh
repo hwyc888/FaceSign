@@ -114,6 +114,7 @@ apk --repositories-file /dev/null --no-network add \
 
 test -x /lib64/ld-linux-x86-64.so.2
 test -x /usr/bin/facesign
+test -x /usr/bin/facesign-activate
 test -x /opt/facesign/scripts/linux/install-service.sh
 
 # The package post-install hook normally registers OpenRC. Repeat the
@@ -125,6 +126,11 @@ fi
 echo "FaceSign Alpine offline installation completed successfully."
 echo "Alpine version: $ALPINE_VERSION"
 echo "Timezone default: Asia/Shanghai (override with FACESIGN_TZ in /etc/conf.d/facesign)"
-echo "Next: install the separately licensed SCRFD/ArcFace models and import the device-bound Check Pass license."
+if [ -t 0 ] && [ "${FACESIGN_SKIP_ACTIVATION:-0}" != "1" ] && [ ! -s /var/lib/facesign/check-pass/facesign.cplic ]; then
+  echo "Opening the temporary FaceSign activation page. Use a browser on this server's trusted LAN."
+  facesign-activate
+else
+  echo "Next: run facesign-activate to export the device request and import the signed .cplic license."
+fi
 echo "Service: rc-service facesign start"
 echo "Status:  rc-service facesign status"
