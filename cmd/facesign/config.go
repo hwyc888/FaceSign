@@ -23,6 +23,8 @@ type config struct {
 	OfflineAuth        bool
 	OfflineRequest     string
 	OfflineImport      string
+	OfflinePortal      bool
+	OfflinePortalListen string
 }
 
 func loadConfig() (config, error) {
@@ -53,6 +55,8 @@ func loadConfig() (config, error) {
 	flag.BoolVar(&cfg.OfflineAuth, "offline-auth", true, "require a valid Check Pass offline license (mandatory)")
 	flag.StringVar(&cfg.OfflineRequest, "offline-request", "", "export a device authorization request to a .cpreq file and exit")
 	flag.StringVar(&cfg.OfflineImport, "offline-import", "", "verify and install a .cplic license file and exit")
+	flag.BoolVar(&cfg.OfflinePortal, "offline-portal", false, "open a temporary web page to export this device request and import a signed .cplic license")
+	flag.StringVar(&cfg.OfflinePortalListen, "offline-portal-listen", "0.0.0.0:8765", "temporary offline authorization page listen address")
 	flag.Parse()
 
 	// A license is required for every normal FaceSign startup. Keep the old
@@ -63,6 +67,12 @@ func loadConfig() (config, error) {
 	cfg.OfflineAuth = true
 	if cfg.OfflineRequest != "" && cfg.OfflineImport != "" {
 		return config{}, fmt.Errorf("offline-request and offline-import must be run separately")
+	}
+	if cfg.OfflinePortal && (cfg.OfflineRequest != "" || cfg.OfflineImport != "") {
+		return config{}, fmt.Errorf("offline-portal cannot be combined with offline-request or offline-import")
+	}
+	if cfg.OfflinePortal && cfg.OfflinePortalListen == "" {
+		return config{}, fmt.Errorf("offline-portal-listen cannot be empty")
 	}
 	if cfg.MatchThreshold <= 0 || cfg.MatchThreshold >= 1 {
 		return config{}, fmt.Errorf("match-threshold must be between 0 and 1")

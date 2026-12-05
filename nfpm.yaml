@@ -29,6 +29,10 @@ contents:
     dst: /usr/bin/facesign-status
     file_info:
       mode: 0755
+  - src: scripts/linux/facesign-activate
+    dst: /usr/bin/facesign-activate
+    file_info:
+      mode: 0755
 
 scripts:
   postinstall: scripts/linux/postinstall.sh

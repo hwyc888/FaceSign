@@ -1,0 +1,82 @@
+#!/bin/sh
+set -eu
+
+usage() {
+  cat <<'EOF'
+FaceSign offline authorization portal
+
+Usage:
+  sudo facesign-activate
+
+The command prints a temporary URL for a browser on the same trusted LAN.
+Download the .cpreq device request, have the Check Pass administrator issue
+a signed .cplic file, then upload that file on the same page.
+
+Optional:
+  FACESIGN_OFFLINE_PORTAL_LISTEN=127.0.0.1:8765 facesign-activate
+  FACESIGN_OFFLINE_PORTAL_LISTEN=0.0.0.0:9000 facesign-activate
+EOF
+}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  usage
+  exit 0
+fi
+if [ "$#" -ne 0 ]; then
+  usage >&2
+  exit 2
+fi
+if [ "$(id -u)" -ne 0 ]; then
+  if command -v sudo >/dev/null 2>&1; then
+    exec sudo -- "$0"
+  fi
+  echo "Run this command as root." >&2
+  exit 1
+fi
+
+DATA_DIR="${FACESIGN_DATA_DIR:-/var/lib/facesign}"
+export FACESIGN_DATA_DIR="$DATA_DIR"
+export FACESIGN_DB_PATH="${FACESIGN_DB_PATH:-$DATA_DIR/facesign.db}"
+export FACESIGN_TLS_DIR="${FACESIGN_TLS_DIR:-$DATA_DIR/tls}"
+PORTAL_LISTEN="${FACESIGN_OFFLINE_PORTAL_LISTEN:-0.0.0.0:8765}"
+
+echo "Starting the temporary FaceSign activation page..."
+echo "Open one of the URLs printed below from a browser on the trusted LAN."
+/opt/facesign/FaceSign \
+  --data "$FACESIGN_DB_PATH" \
+  --tls-dir "$FACESIGN_TLS_DIR" \
+  --assets /opt/facesign \
+  --offline-portal \
+  --offline-portal-listen "$PORTAL_LISTEN" \
+  --open-browser=false
+
+LICENSE_FILE="$DATA_DIR/check-pass/facesign.cplic"
+if [ ! -s "$LICENSE_FILE" ]; then
+  echo "No license file was imported. Run facesign-activate again when ready."
+  exit 1
+fi
+
+MODEL_DIR=/opt/facesign/models/by
+if [ ! -s "$MODEL_DIR/scrfd_10g.onnx" ] || [ ! -s "$MODEL_DIR/arcface_w600k_r50.onnx" ] || [ ! -s "$MODEL_DIR/SHA256SUMS" ]; then
+  echo "License imported successfully."
+  echo "Face models are not installed yet. Place the licensed SCRFD/ArcFace files in $MODEL_DIR, then start FaceSign:"
+  echo "  rc-service facesign start       (Alpine)"
+  echo "  systemctl start facesign        (systemd)"
+  exit 0
+fi
+
+if [ -f /etc/alpine-release ] && [ -x /etc/init.d/facesign ] && command -v rc-service >/dev/null 2>&1; then
+  if rc-service facesign status >/dev/null 2>&1; then
+    echo "FaceSign service is already running."
+  else
+    rc-service facesign start
+  fi
+elif [ -d /run/systemd/system ] && [ -f /etc/systemd/system/facesign.service ] && command -v systemctl >/dev/null 2>&1; then
+  if systemctl is-active --quiet facesign; then
+    echo "FaceSign service is already running."
+  else
+    systemctl start facesign
+  fi
+else
+  /usr/bin/facesign-start
+fi

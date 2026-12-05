@@ -19,11 +19,18 @@ func prepareOfflineAuth(cfg config, logger *slog.Logger) (guard *client.OfflineG
 		return nil, false, fmt.Errorf("禁止通过环境变量替换可信授权公钥；必须使用固定签名公钥")
 	}
 	interactive := !cfg.Background && cfg.OpenBrowser
-	license, err := offlineauth.Open(cfg.DataPath, "", cfg.OfflineRequest != "" || interactive)
+	createIdentity := cfg.OfflineRequest != "" || cfg.OfflinePortal || interactive
+	license, err := offlineauth.Open(cfg.DataPath, "", createIdentity)
 	if err != nil {
 		return nil, false, fmt.Errorf("准备离线授权失败: %w", err)
 	}
 	switch {
+	case cfg.OfflinePortal:
+		logger.Info("启动临时设备授权页面", "listen", cfg.OfflinePortalListen)
+		if portalErr := serveOfflineAuthorizationPortal(cfg, license, logger); portalErr != nil {
+			return nil, true, fmt.Errorf("设备授权页面失败: %w", portalErr)
+		}
+		return nil, true, nil
 	case cfg.OfflineRequest != "":
 		if err := license.ExportRequest(cfg.OfflineRequest); err != nil {
 			return nil, true, fmt.Errorf("导出离线授权申请失败: %w", err)

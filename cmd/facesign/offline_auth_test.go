@@ -29,9 +29,9 @@ func TestUntrustedLicensingKeyOverrideFailsClosed(t *testing.T) {
 }
 
 func TestActivationPageOnlyAcceptsSignedOfflineFile(t *testing.T) {
-	if !strings.Contains(offlineLicensePage, "action=\"/import\"") ||
+	if !strings.Contains(offlineLicensePage, "action=\"{{BASE_PATH}}/import\"") ||
 		!strings.Contains(offlineLicensePage, "name=\"license\"") ||
-		!strings.Contains(offlineLicensePage, "/device-request") {
+		!strings.Contains(offlineLicensePage, "{{BASE_PATH}}/device-request") {
 		t.Fatal("missing signed offline license import and device request UI")
 	}
 }
