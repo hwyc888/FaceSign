@@ -158,6 +158,7 @@ function renderRecognitionMetrics(metrics) {
   $('#recognitionChartCounts').textContent = '签到通过 ' + successful + ' / 检测 ' + detected + ' 张人脸';
 
   const timeline = Array.isArray(metrics.timeline) ? metrics.timeline : [];
+  window.faceSignUI?.showMinutes(timeline);
   const line = $('#recognitionRateLine');
   const dots = $('#recognitionRateDots');
   const labels = $('#recognitionRateLabels');

@@ -230,6 +230,12 @@ async function captureFaceComparePhoto() {
 function renderFaceCompareResult(result) {
   const threshold = Number(result.threshold || 0);
   const best = result.best;
+  const gauge = document.getElementById('scoreGauge');
+  if (gauge) {
+    gauge.hidden = !best;
+    gauge.style.setProperty('--score', Math.max(0, Math.min(100, Number(best?.similarity || 0) * 100)) + '%');
+    gauge.style.setProperty('--threshold', (threshold * 100) + '%');
+  }
   $('#faceCompareEmpty').classList.add('hidden');
   $('#faceCompareResult').classList.remove('hidden');
   $('#faceCompareThreshold').textContent = (threshold * 100).toFixed(1) + '%';

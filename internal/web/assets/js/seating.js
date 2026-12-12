@@ -143,6 +143,7 @@ function attendanceStatusLabel(status, checkedAt, lastSeenAt, recognitionCount) 
 }
 
 function renderCheckinSeatBoard(board) {
+  window.faceSignUI?.setRoster(board);
   lastRenderedCheckinSeatClass = String(board.class?.name || '');
   const container = $('#checkinSeatBoard');
   const summary = $('#checkinSeatSummary');
@@ -193,7 +194,7 @@ function renderCheckinSeatBoard(board) {
       const cellText = state === 'waiting' || state === 'absent'
         ? String(student.name || seatNo)
         : String(seatNo).padStart(2, '0');
-      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
+      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" data-roll-seat="${seatNo}" data-roll-name="${esc(student.name || '')}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>

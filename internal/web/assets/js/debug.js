@@ -11,6 +11,7 @@ function renderRecognitionDebug(payload) {
     $('#' + id).value = Number(payload.current[key]).toFixed(2);
     $('#' + id + 'Default').textContent = Number(payload.defaults[key]).toFixed(2);
   });
+  window.faceSignUI?.syncThresholds();
   $('#debugRequiredFrames').textContent = payload.required_frames + ' 帧（固定）';
   $('#debugThresholdState').textContent = payload.modified ? '自定义配置' : '当前默认';
   $('#recognitionDebugMessage').textContent = payload.modified

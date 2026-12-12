@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>FaceSign</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/workspace.css">
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -90,12 +91,17 @@
               <span>当前班级</span>
               <select id="checkinSeatClass"><option value="">请选择班级</option></select>
             </label>
+            <div class="view-switch" role="group" aria-label="签到视图">
+              <button type="button" data-view="camera" aria-pressed="true">实时识别</button>
+              <button type="button" data-view="roll" aria-pressed="false">座位点名</button>
+            </div>
             <time class="checkin-clock" id="checkinClock" aria-label="当前时间">--:--:--</time>
           </div>
           <div class="pill service-health-pill" id="healthPill"><strong id="healthServiceStatus">正在检查识别服务...</strong><span id="healthServiceDetails">正在读取识别状态</span></div>
-          <span class="current-user" id="currentUserLabel"></span>
+          <details class="account-menu"><summary><span class="current-user" id="currentUserLabel"></span></summary><div>
           <button id="changePasswordOpen" type="button">修改密码</button>
           <button id="logoutButton" type="button">退出登录</button>
+          </div></details>
         </div>
       </header>
 
@@ -172,6 +178,10 @@
               <div id="result" class="result empty">尚未识别</div>
               <div class="mini-list" id="todaySummary"></div>
             </div>
+            <div id="rollList" class="card" aria-label="座位点名名单">
+              <div class="view-switch"><button type="button" data-roster="waiting" aria-pressed="true">待签到</button><button type="button" data-roster="all" aria-pressed="false">全部学生</button></div>
+              <div id="rollRows"></div>
+            </div>
           </div>
 
           <aside class="card checkin-right-card">
@@ -194,6 +204,7 @@
             </div>
             <div class="checkin-seat-head">
               <h2>班级座位图</h2>
+              <button type="button" id="seatView">进入座位点名</button>
               <button class="checkin-empty-filter" id="checkinEmptySeatCount" type="button" data-seat-filter="empty">空位 <strong id="checkinEmptySeatValue">0</strong></button>
             </div>
             <div class="seat-legend">
@@ -218,7 +229,7 @@
           <div class="card-head">
             <div>
               <h2>人脸采集工作台</h2>
-              <p class="muted compact">左侧始终保留大画面看清人脸；右侧管理学生资料、已录入角度和补充样本。</p>
+              <p class="muted compact">拍照后自动查重，可为同一学生补充多角度样本。</p>
             </div>
             <div class="mode-pill" id="enrollMode">首次录入</div>
           </div>
@@ -262,7 +273,7 @@
               <div class="sample-panel-head">
                 <div>
                   <h3 id="samplePanelTitle">人脸样本</h3>
-                  <p id="samplePanelMeta">选择下方学生即可在这里查看和补充样本。</p>
+                  <p id="samplePanelMeta">从学生列表选择学生，查看或补充样本。</p>
                 </div>
                 <button class="sample-panel-close hidden" id="clearSampleSelection" type="button">取消选择</button>
               </div>
@@ -373,7 +384,7 @@
           <div class="card-head">
             <div>
               <h2>学生列表</h2>
-              <p class="muted compact">点击“人脸样本”后，样本信息会显示在上方右侧，不再遮挡摄像头。</p>
+              <p class="muted compact">选择人脸样本查看详情。</p>
             </div>
             <button id="refreshStudents">刷新</button>
           </div>
@@ -449,6 +460,7 @@
                 <strong id="faceCompareBestScore">--</strong>
                 <span id="faceCompareDecision" class="mode-pill">--</span>
               </div>
+              <div id="scoreGauge" aria-hidden="true"></div>
               <div class="face-compare-threshold">
                 <span>当前系统匹配阈值</span>
                 <strong id="faceCompareThreshold">--</strong>
@@ -1305,6 +1317,7 @@
   <script src="/js/face_compare.js"></script>
   <script src="/js/users.js"></script>
   <script src="/js/auth.js"></script>
+  <script src="/js/workspace.js"></script>
   <script src="/js/boot.js"></script>
 </body>
 </html>
