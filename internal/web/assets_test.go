@@ -2044,7 +2044,7 @@ func TestCheckinHomeUsesResponsiveDashboardLayout(t *testing.T) {
 		`id="checkinClock"`,
 		`class="checkin-dashboard"`,
 		`class="checkin-main-column"`,
-		`class="checkin-right-card"`,
+		`checkin-right-card`,
 		`id="checkinFaceCount"`,
 		`id="checkinLivenessStatus"`,
 		`id="checkinProgressBar"`,

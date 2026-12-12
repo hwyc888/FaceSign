@@ -197,7 +197,7 @@ function renderCheckinSeatBoard(board) {
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>
-      <div class="seat-row-cells" style="--seat-columns:${perRow}">${cells.join('')}</div>
+      <div style="--seat-columns:${perRow}" class="seat-row-cells">${cells.join('')}</div>
     </div>`);
   }
 

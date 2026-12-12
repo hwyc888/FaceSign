@@ -88,7 +88,7 @@ function renderRecognition(r) {
     if (f.matched && f.student && f.status === '疑似照片/屏幕') {
       const studentName = String(f.student.name || '疑似人员');
       const meta = `身份 ${(f.similarity * 100).toFixed(1)}% | 活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}% | ${livenessFrameText} | ${qualityText} | ${livenessQualityText} | 不写入签到记录`;
-      return recognitionResultRow('danger', [...studentName][0], esc(studentName) + ' · 疑似照片/屏幕', meta, f.similarity, '拒绝签到');
+      return recognitionResultRow('danger', [...studentName][0], esc(studentName) + ' · 疑似照片/屏幕，拒绝签到', meta, f.similarity, '拒绝签到');
     }
     if (f.matched && f.student && quality < Number(r.face_quality_threshold || 0.45)) {
       const studentName = String(f.student.name || '待确认学生');
