@@ -197,13 +197,16 @@ function renderCheckinSeatBoard(board) {
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>
-      <div style="--seat-columns:${perRow}" class="seat-row-cells">${cells.join('')}</div>
+      <div class="seat-row-cells">${cells.join('')}</div>
     </div>`);
   }
 
   container.innerHTML =
     `<div class="classroom-stage checkin-stage">讲台 / 黑板（前方）</div>` +
     rowHTML.join('');
+  container.querySelectorAll('.seat-row-cells').forEach(rowCells => {
+    rowCells.style.setProperty('--seat-columns', String(perRow));
+  });
 
   if (noSeat.length) {
     unassigned.innerHTML = '<strong>未编座位：</strong>' + noSeat.map(student => {
