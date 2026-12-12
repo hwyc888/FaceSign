@@ -2030,3 +2030,115 @@ func TestFaceCompareUsesConfiguredDefaultCamera(t *testing.T) {
 		t.Fatal("shared camera helpers must load before the face comparison module")
 	}
 }
+
+
+func TestCheckinHomeUsesResponsiveDashboardLayout(t *testing.T) {
+	htmlData, err := assets.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(htmlData)
+	for _, want := range []string{
+		`id="checkinTopbarContext"`,
+		`id="checkinSeatClass"`,
+		`id="checkinClock"`,
+		`class="checkin-dashboard"`,
+		`class="checkin-main-column"`,
+		`class="checkin-right-card"`,
+		`id="checkinFaceCount"`,
+		`id="checkinLivenessStatus"`,
+		`id="checkinProgressBar"`,
+		`id="checkinProgressFill"`,
+		`id="checkinSignedCountValue"`,
+		`id="checkinEmptySeatCount"`,
+		`id="checkinSeatRuleSummary"`,
+		`id="checkinOpenAttendance"`,
+		`id="camera"`,
+		`id="faceOverlay"`,
+		`id="startCamera"`,
+		`id="recognize"`,
+		`id="autoScan"`,
+		`id="recognitionInterval"`,
+		`id="result"`,
+		`id="checkinSeatBoard"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("check-in dashboard is missing %s", want)
+		}
+	}
+
+	cssData, err := assets.ReadFile("assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(cssData)
+	for _, want := range []string{
+		".checkin-dashboard",
+		".checkin-right-card .seat-row-cells",
+		"--seat-columns",
+		"@media(max-width:1180px)",
+		"@media(max-width:640px)",
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("responsive check-in dashboard style is missing %q", want)
+		}
+	}
+
+	seatingData, err := assets.ReadFile("assets/js/seating.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seatingScript := string(seatingData)
+	for _, want := range []string{
+		"renderCheckinAttendanceOverview",
+		"checkinProgressFill",
+		"checkinSeatRuleSummary",
+		"data-seat-filter",
+		"--seat-columns",
+	} {
+		if !strings.Contains(seatingScript, want) {
+			t.Fatalf("check-in attendance overview is missing %q", want)
+		}
+	}
+
+	recognitionData, err := assets.ReadFile("assets/js/recognition.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	recognitionScript := string(recognitionData)
+	for _, want := range []string{
+		"recognitionResultRow",
+		"checkinFaceCount",
+		"face-result-match",
+		"face-result-state",
+	} {
+		if !strings.Contains(recognitionScript, want) {
+			t.Fatalf("recognition list presentation is missing %q", want)
+		}
+	}
+
+	navigationData, err := assets.ReadFile("assets/js/navigation.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(navigationData), "checkinTopbarContext") ||
+		!strings.Contains(string(navigationData), "checkinOpenAttendance") {
+		t.Fatal("check-in top bar context or attendance shortcut is not wired")
+	}
+
+	bootData, err := assets.ReadFile("assets/js/boot.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(bootData), "updateCheckinClock") {
+		t.Fatal("check-in clock is not updated")
+	}
+
+	settingsData, err := assets.ReadFile("assets/js/settings.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(settingsData), "checkinLivenessStatus") {
+		t.Fatal("home-page liveness status does not follow the saved setting")
+	}
+}

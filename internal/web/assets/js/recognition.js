@@ -26,10 +26,26 @@ async function loadRecognitionStats() {
   return stats;
 }
 
+function recognitionResultRow(tone, initial, title, meta, similarity, status) {
+  const score = similarity == null || !Number.isFinite(Number(similarity))
+    ? ''
+    : `<div class="face-result-match"><strong>${(Number(similarity) * 100).toFixed(1)}%</strong><small>匹配度</small></div>`;
+  return `<div class="face-result ${tone} face-result-row" data-initial="${esc(initial || '人')}">
+    <div class="face-result-copy">
+      <div class="face-title">${title}</div>
+      <div class="face-meta">${meta}</div>
+    </div>
+    ${score}
+    <span class="face-result-state">${status}</span>
+  </div>`;
+}
+
 function renderRecognition(r) {
   updateRecognitionCounts(r);
   const faces = Array.isArray(r.faces) ? r.faces : [];
   const persons = Array.isArray(r.persons) ? r.persons : [];
+  const faceCount = $('#checkinFaceCount');
+  if (faceCount) faceCount.textContent = `检测到 ${Number(r.detected_count ?? faces.length)} 张人脸`;
   const el = $('#result');
   el.className = 'result multi';
 
@@ -63,29 +79,28 @@ function renderRecognition(r) {
       const livenessText = f.liveness_status === '活体检测已关闭'
         ? '活体检测已关闭'
         : `活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}%`;
-      return `<div class="face-result known">
-        <div class="face-title">${esc(f.student.name)} · ${f.first_checkin_today ? '签到成功' : '今日已签到'}</div>
-        <div class="face-meta">${esc(f.student.student_no)} | ${esc(f.student.class_name || '-')} | 身份 ${(f.similarity * 100).toFixed(1)}% | ${livenessText} | ${livenessFrameText} | ${qualityText} | ${livenessQualityText}${attendanceMeta}</div>
-      </div>`;
+      const studentName = String(f.student.name || '已识别学生');
+      const seatText = Number(f.student.seat_no || 0) > 0 ? ` | 座位 ${Number(f.student.seat_no)}号` : '';
+      const meta = `${esc(f.student.student_no)} | ${esc(f.student.class_name || '-')}${seatText} | ${livenessText} | ${livenessFrameText} | ${qualityText} | ${livenessQualityText}${attendanceMeta}`;
+      const status = f.first_checkin_today ? '正常签到' : '今日已签到';
+      return recognitionResultRow('known', [...studentName][0], esc(studentName), meta, f.similarity, status);
     }
     if (f.matched && f.student && f.status === '疑似照片/屏幕') {
-      return `<div class="face-result danger">
-        <div class="face-title">${esc(f.student.name)} · 疑似照片/屏幕，拒绝签到</div>
-        <div class="face-meta">身份 ${(f.similarity * 100).toFixed(1)}% | 活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}% | ${livenessFrameText} | ${qualityText} | ${livenessQualityText} | 不写入签到记录</div>
-      </div>`;
+      const studentName = String(f.student.name || '疑似人员');
+      const meta = `身份 ${(f.similarity * 100).toFixed(1)}% | 活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}% | ${livenessFrameText} | ${qualityText} | ${livenessQualityText} | 不写入签到记录`;
+      return recognitionResultRow('danger', [...studentName][0], esc(studentName) + ' · 疑似照片/屏幕', meta, f.similarity, '拒绝签到');
     }
     if (f.matched && f.student && quality < Number(r.face_quality_threshold || 0.45)) {
-      return `<div class="face-result pending warning">
-        <div class="face-title">${esc(f.student.name)} · 等待更清晰人脸</div>
-        <div class="face-meta">已由人体 Track 保持身份 | ${qualityText} | ${livenessQualityText} | 最佳 ${(Number(f.best_quality || 0) * 100).toFixed(0)}%</div>
-      </div>`;
+      const studentName = String(f.student.name || '待确认学生');
+      const meta = `已由人体 Track 保持身份 | ${qualityText} | ${livenessQualityText} | 最佳 ${(Number(f.best_quality || 0) * 100).toFixed(0)}%`;
+      return recognitionResultRow('pending warning', [...studentName][0], esc(studentName) + ' · 等待更清晰人脸', meta, f.similarity, '画面待确认');
     }
     if (f.matched && f.student) {
       const timeoutClass = f.liveness_timed_out ? ' warning' : '';
-      return `<div class="face-result pending${timeoutClass}">
-        <div class="face-title">${esc(f.student.name)} · ${esc(f.status || '活体验证中')}</div>
-        <div class="face-meta">身份 ${(f.similarity * 100).toFixed(1)}% | 活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}% | ${livenessFrameText} | ${qualityText} | ${livenessQualityText} | 连续帧 ${f.liveness_frames || 0}/${f.required_frames || r.liveness_fast_frames || 3}</div>
-      </div>`;
+      const studentName = String(f.student.name || '待验证学生');
+      const status = String(f.status || '活体验证中');
+      const meta = `身份 ${(f.similarity * 100).toFixed(1)}% | 活体 ${(Number(f.liveness_score || 0) * 100).toFixed(1)}% | ${livenessFrameText} | ${qualityText} | ${livenessQualityText} | 连续帧 ${f.liveness_frames || 0}/${f.required_frames || r.liveness_fast_frames || 3}`;
+      return recognitionResultRow('pending' + timeoutClass, [...studentName][0], esc(studentName) + ' · ' + esc(status), meta, f.similarity, esc(status));
     }
     if (quality < Number(r.face_quality_threshold || 0.45)) {
       return `<div class="face-result pending warning">
@@ -93,10 +108,8 @@ function renderRecognition(r) {
         <div class="face-meta">Track ${esc(f.track_id || '-')} | ${qualityText} | ${livenessQualityText} | 系统会继续跟踪并选择后续最佳帧</div>
       </div>`;
     }
-    return `<div class="face-result unknown">
-      <div class="face-title">未录入</div>
-      <div class="face-meta">人脸 ${i + 1} 未匹配到已录入学生 | ${qualityText} | ${livenessQualityText}</div>
-    </div>`;
+    const meta = `人脸 ${i + 1} 未匹配到已录入学生 | ${qualityText} | ${livenessQualityText}`;
+    return recognitionResultRow('unknown', '?', '未录入人员', meta, null, '未录入');
   }).join('');
 
   const waitingPersons = persons.filter(p => !p.face_visible);
@@ -105,11 +118,10 @@ function renderRecognition(r) {
     const waitingHint = p.status === '等待靠近'
       ? '已检测到人员；继续靠近后自动切换主码流头肩区域做人脸识别'
       : '已持续跟踪该人员；出现清晰正脸后自动选择最佳帧识别';
-    return `
-    <div class="face-result pending">
-      <div class="face-title">${p.student ? esc(p.student.name) + ' · ' : ''}人体 Track ${esc(p.track_id || '-')} · ${waitingStatus}</div>
-      <div class="face-meta">${waitingHint}${p.student ? ` | 已缓存身份 ${(Number(p.similarity || 0) * 100).toFixed(1)}%` : ''}</div>
-    </div>`;
+    const studentName = String(p.student?.name || '人员');
+    const title = `${p.student ? esc(studentName) + ' · ' : ''}人体 Track ${esc(p.track_id || '-')} · ${waitingStatus}`;
+    const meta = `${waitingHint}${p.student ? ` | 已缓存身份 ${(Number(p.similarity || 0) * 100).toFixed(1)}%` : ''}`;
+    return recognitionResultRow('pending', [...studentName][0], title, meta, p.student ? p.similarity : null, waitingStatus);
   }).join('');
 
   el.innerHTML = `<div class="result-summary">${summary}</div>` + faceHTML + waitingHTML;
