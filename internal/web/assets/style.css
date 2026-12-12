@@ -1178,3 +1178,146 @@ pre{background:#0b1220;color:#d8e2f3;border-radius:12px;padding:16px;overflow:au
   .attendance-filters button { width: 100%; }
 }
 
+
+
+/* FaceSign home check-in dashboard: camera + live results on the left, attendance + seats on the right. */
+@media(min-width:901px){
+  .sidebar{width:196px;padding:24px 14px;background:#101b30}
+  .sidebar .nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;font-size:14px}
+  .sidebar .nav::before{content:attr(data-icon);display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;font-size:17px;line-height:1}
+  .sidebar .nav:hover{background:#1b2b46}
+  .sidebar .nav.active{background:#243958;box-shadow:inset 3px 0 0 #5f91ff;color:#fff}
+  .main{margin-left:max(196px,calc(196px + (100vw - 196px - 1920px)/2));width:min(1920px,calc(100% - 196px));padding:24px;min-width:0}
+}
+.checkin-topbar-context{display:flex;align-items:center;gap:12px;min-width:0}
+.checkin-class-select{display:grid;grid-template-columns:auto minmax(130px,182px);align-items:center;gap:8px;color:#60718b;font-size:12px;white-space:nowrap}
+.checkin-class-select select{min-width:0;width:100%;padding:8px 10px;border:1px solid #e0e6ef;border-radius:7px;background:#f6f8fc;font-size:13px}
+.checkin-clock{display:inline-flex;align-items:center;justify-content:center;min-width:78px;padding:8px 10px;border:1px solid #e0e6ef;border-radius:7px;background:#f6f8fc;color:#34445d;font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.checkin-dashboard{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(340px,1fr);gap:20px;align-items:stretch;min-width:0}
+.checkin-main-column{display:grid;grid-template-rows:auto minmax(250px,1fr);gap:20px;min-width:0}
+.checkin-right-card{display:flex;flex-direction:column;gap:12px;min-width:0;height:100%;padding:18px;border:1px solid #e0e6ef;border-radius:12px;box-shadow:0 5px 18px rgba(16,24,40,.035)}
+.checkin-camera-card{padding:0;overflow:hidden;border:1px solid #e0e6ef;border-radius:12px;box-shadow:0 5px 18px rgba(16,24,40,.035)}
+.checkin-camera-card .video-wrap{width:100%;aspect-ratio:1.89;border-radius:11px 11px 0 0}
+.checkin-camera-card .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0;padding:11px 14px;min-height:70px}
+.checkin-camera-actions button{min-height:38px;padding:8px 11px;font-size:12px;white-space:nowrap}
+.checkin-camera-actions .switch{font-size:12px;white-space:nowrap}
+.checkin-camera-actions .recognition-interval-control{font-size:12px}
+.checkin-camera-actions .recognition-interval-control select{min-width:98px;padding:7px 8px;font-size:12px}
+.checkin-camera-actions .camera-audio-controls{padding:4px 6px;gap:6px}
+.checkin-camera-actions .camera-audio-controls button{min-height:32px;padding:6px 8px;font-size:11px}
+.checkin-camera-actions .camera-volume-control{font-size:11px;gap:5px}
+.checkin-camera-actions .camera-volume-control input[type="range"]{width:70px}
+.camera-overlay-top{position:absolute;top:12px;left:14px;right:14px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.camera-overlay-top .camera-active-name,.camera-detection-count{display:inline-flex;align-items:center;max-width:70%;padding:7px 10px;border:1px solid rgba(255,255,255,.13);border-radius:7px;background:rgba(9,19,31,.84);color:#f3f7ff;font-size:11px;font-weight:650;line-height:1.25;backdrop-filter:blur(7px)}
+.camera-detection-count{max-width:45%;white-space:nowrap}
+.checkin-camera-card .camera-realtime-status{left:auto;right:12px;bottom:10px;max-width:78%;justify-content:flex-end}
+.checkin-recognition-card{min-height:269px;padding:16px 18px;border:1px solid #e0e6ef;border-radius:12px;box-shadow:0 5px 18px rgba(16,24,40,.035)}
+.checkin-recognition-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.checkin-recognition-title h2{margin:0 0 3px;font-size:18px;color:#14233d}
+.checkin-recognition-title p{margin:0;color:#8491a4;font-size:11px;line-height:1.4}
+.checkin-recognition-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.checkin-recognition-card .recognition-counts{display:flex;align-items:center;gap:7px;margin:0}
+.checkin-recognition-card .recognition-count{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #e5eaf1;border-radius:7px;background:#f8fafc}
+.checkin-recognition-card .recognition-count span,.checkin-recognition-card .recognition-count em{font-size:11px}
+.checkin-recognition-card .recognition-count strong{font-size:17px;line-height:1.1}
+.checkin-liveness-status{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #bfe7d8;border-radius:7px;background:#eef9f4;color:#117c5e;font-size:11px;font-weight:700;white-space:nowrap}
+.checkin-liveness-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#13a677}
+.checkin-liveness-status.disabled{border-color:#f0d6b4;background:#fff8ec;color:#98631c}
+.checkin-liveness-status.disabled::before{background:#d49a36}
+.checkin-recognition-card .result{display:block;min-height:112px;max-height:174px;overflow:auto;border:0;padding:0;background:transparent}
+.checkin-recognition-card .result.empty{display:flex;align-items:center;justify-content:center;padding:18px;border:1px dashed #d7e0eb;border-radius:9px;background:#fafbfd}
+.checkin-recognition-card .result-summary{margin:0 0 7px;color:#718096;font-size:10px;font-weight:600;line-height:1.45}
+.checkin-recognition-card .face-result{display:grid;grid-template-columns:34px minmax(0,1fr) 64px 78px;align-items:center;gap:9px;min-height:55px;margin:7px 0 0;padding:8px 9px;border:1px solid #e4eaf1;border-radius:9px;background:#fff}
+.checkin-recognition-card .face-result::before{content:attr(data-initial);grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:#e8efff;color:#315fba;font-size:14px;font-weight:800}
+.checkin-recognition-card .face-result.known::before{background:#e1f4ee;color:#167459}
+.checkin-recognition-card .face-result.danger::before{background:#fde9e8;color:#b54848}
+.checkin-recognition-card .face-result.unknown::before{background:#fff2dc;color:#a66b12}
+.checkin-recognition-card .face-result-copy{grid-column:2;grid-row:1;min-width:0}
+.checkin-recognition-card .face-title{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.checkin-recognition-card .face-meta{margin-top:3px;color:#758399;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.checkin-recognition-card .face-result-match{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.checkin-recognition-card .face-result-match strong{font-size:13px;color:#344b6c;font-variant-numeric:tabular-nums}
+.checkin-recognition-card .face-result-match small{font-size:9px;color:#93a0b2}
+.checkin-recognition-card .face-result-state{grid-column:4;grid-row:1;justify-self:stretch;padding:5px 4px;border-radius:6px;background:#eaf7f0;color:#167459;font-size:10px;font-weight:750;text-align:center;line-height:1.25}
+.checkin-recognition-card .face-result.danger .face-result-state{background:#fdeeed;color:#b54848}
+.checkin-recognition-card .face-result.pending .face-result-state{background:#edf3ff;color:#3566b5}
+.checkin-recognition-card .face-result.unknown .face-result-state{background:#fff4e2;color:#9a671b}
+.checkin-recognition-card .mini-list{margin-top:7px;font-size:11px}
+.checkin-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.checkin-overview-head h2,.checkin-seat-head h2{margin:0;color:#14233d;font-size:18px}
+.checkin-overview-head p{margin:4px 0 0;color:#8491a4;font-size:11px}
+.checkin-attendance-link{padding:5px 2px;border:0;background:transparent;color:#2664eb;font-size:12px;font-weight:700;white-space:nowrap}
+.checkin-attendance-link:hover{background:transparent;color:#174fc6;text-decoration:underline}
+.checkin-attendance-total{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:2px}
+.checkin-total-filter{display:inline-flex;align-items:baseline;gap:7px;padding:0;border:0;background:transparent;color:#14233d}
+.checkin-total-filter:hover{background:transparent}
+.checkin-total-filter strong{font-size:39px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.checkin-total-filter span{color:#60718b;font-size:14px}
+.checkin-total-filter.active{outline:2px solid #d7e5ff;outline-offset:5px;border-radius:4px}
+.checkin-rate{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.checkin-rate span{color:#60718b;font-size:12px}
+.checkin-rate strong{color:#2664eb;font-size:27px;line-height:1.15;font-variant-numeric:tabular-nums}
+.checkin-progress{height:9px;overflow:hidden;border-radius:4px;background:#dae2ef}
+.checkin-progress>span{display:block;width:0;height:100%;border-radius:inherit;background:#306ded;transition:width .25s ease}
+.checkin-progress-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-7px;color:#8491a4;font-size:10px}
+.checkin-progress-caption strong{color:#60718b;font-size:10px;font-weight:650}
+.checkin-status-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:2px 0 3px}
+.checkin-status-summary .seat-stat{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:56px;padding:8px;border:1px solid #e5eaf1;border-radius:8px;background:#f8fafc;color:#60718b;font-size:11px}
+.checkin-status-summary .seat-stat strong{color:#14233d;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums}
+.checkin-status-summary .seat-stat.signed{border-color:#c9e8d8;background:#f1faf5;color:#167459}
+.checkin-status-summary .seat-stat.late{border-color:#f0dfbc;background:#fffaf0;color:#a66b12}
+.checkin-status-summary .seat-stat.waiting{border-color:#d5e2fb;background:#f3f7ff;color:#3566b5}
+.checkin-status-summary .seat-stat.absent{border-color:#f2d6d6;background:#fff6f5;color:#b54848}
+.checkin-status-summary .seat-stat.active{box-shadow:0 0 0 2px #fff,0 0 0 3px #8eafea}
+.checkin-seat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.checkin-empty-filter{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #e0e6ef;border-radius:7px;background:#f6f8fc;color:#60718b;font-size:11px}
+.checkin-empty-filter strong{color:#14233d;font-size:13px}
+.checkin-empty-filter.active{border-color:#8eafea;background:#edf4ff;color:#2664eb}
+.checkin-right-card .seat-legend{display:flex;gap:10px;flex-wrap:wrap;margin:0;color:#8491a4;font-size:10px}
+.checkin-right-card .seat-legend span{display:inline-flex;align-items:center;gap:4px}
+.checkin-right-card .seat-dot{width:7px;height:7px;border-radius:50%}
+.checkin-right-card .seat-dot.signed{background:#22a477}
+.checkin-right-card .seat-dot.late{background:#d49a36}
+.checkin-right-card .seat-dot.waiting{background:#4778d5}
+.checkin-right-card .seat-dot.absent{background:#c75c5c}
+.checkin-right-card .seat-board{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;flex:1;min-width:0;min-height:0;overflow:auto}
+.checkin-right-card .seat-row{display:block;width:100%;padding:0;border:0;background:transparent}
+.checkin-right-card .seat-row-label{display:none}
+.checkin-right-card .seat-row-cells{display:grid;grid-template-columns:repeat(var(--seat-columns,7),minmax(0,1fr));gap:4px;width:100%;min-width:0}
+.checkin-right-card .seat-cell{display:flex;align-items:center;justify-content:center;flex:initial;min-width:0;max-width:none;min-height:35px;height:35px;padding:3px 2px;border-radius:6px;overflow:hidden;white-space:nowrap}
+.checkin-right-card .seat-cell strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.1}
+.checkin-right-card .seat-cell.signed{background:#e1f4ee;border-color:#bde5d9;color:#167459;box-shadow:none}
+.checkin-right-card .seat-cell.late{background:#fff3df;border-color:#f0d8a9;color:#a66b12}
+.checkin-right-card .seat-cell.waiting{background:#e6efff;border-color:#8cabf2;color:#2664eb}
+.checkin-right-card .seat-cell.absent{background:#fceeee;border-color:#efc6c6;color:#b54848}
+.checkin-right-card .seat-cell.empty{background:#fff;border:1px dashed #c9d3e0;color:#9aa6b7}
+.classroom-stage.checkin-stage{display:flex;align-items:center;justify-content:center;width:min(170px,65%);min-height:28px;margin:0 auto 6px;padding:4px 8px;border-radius:5px;background:#e5ebf4;color:#60718b;font-size:11px;font-weight:650}
+.checkin-seat-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid #e0e6ef;color:#60718b;font-size:11px}
+.checkin-seat-footer strong{margin-left:5px;color:#14233d;font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:1180px){.checkin-dashboard{grid-template-columns:minmax(0,1fr)}.checkin-right-card{height:auto;min-height:520px}.checkin-right-card .seat-board{max-height:none}}
+@media(max-width:900px){.checkin-topbar-context{width:100%;justify-content:space-between}.checkin-dashboard{grid-template-columns:minmax(0,1fr)}.checkin-main-column{grid-template-rows:auto auto}.checkin-right-card{min-height:0}}
+@media(max-width:640px){
+  .checkin-topbar-context{align-items:stretch;flex-wrap:wrap;gap:7px}
+  .checkin-class-select{grid-template-columns:auto minmax(0,1fr);flex:1}
+  .checkin-clock{min-width:76px}
+  .checkin-camera-card .video-wrap{aspect-ratio:16/9}
+  .checkin-camera-card .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+  .checkin-camera-actions button{width:100%;min-width:0;white-space:normal}
+  .checkin-camera-actions .switch,.checkin-camera-actions .recognition-interval-control,.checkin-camera-actions .camera-audio-controls{grid-column:1/-1}
+  .checkin-camera-actions .recognition-interval-control{justify-content:space-between}
+  .checkin-camera-actions .camera-audio-controls{justify-content:space-between;width:100%}
+  .checkin-camera-actions .camera-volume-control{flex:1}
+  .checkin-camera-actions .camera-volume-control input[type="range"]{width:100%}
+  .checkin-recognition-head{align-items:flex-start;flex-direction:column}
+  .checkin-recognition-tools{width:100%;justify-content:space-between}
+  .checkin-recognition-card .recognition-counts{flex:1}
+  .checkin-recognition-card .recognition-count{flex:1;justify-content:center}
+  .checkin-recognition-card .face-result{grid-template-columns:30px minmax(0,1fr) 58px;gap:7px}
+  .checkin-recognition-card .face-result::before{width:30px;height:30px}
+  .checkin-recognition-card .face-result-state{grid-column:2 / -1;grid-row:2;justify-self:start}
+  .checkin-recognition-card .face-result-match{grid-column:3;grid-row:1}
+  .checkin-status-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .checkin-right-card{padding:14px}
+  .checkin-right-card .seat-row-cells{grid-template-columns:repeat(var(--seat-columns,7),minmax(28px,1fr));overflow-x:auto}
+  .checkin-right-card .seat-cell{min-width:28px}
+}

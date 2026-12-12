@@ -53,6 +53,7 @@ async function showPage(name, options = {}) {
   $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === name));
   $$('.page').forEach(p => p.classList.remove('active'));
   $('#page-' + name).classList.add('active');
+  $('#checkinTopbarContext')?.classList.toggle('hidden', name !== 'checkin');
   $('#pageTitle').textContent = titles[name][0];
   $('#pageHint').textContent = titles[name][1];
 
@@ -95,6 +96,7 @@ async function showPage(name, options = {}) {
 }
 
 $$('.nav').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+$('#checkinOpenAttendance')?.addEventListener('click', () => showPage('attendance'));
 
 async function loadHealth() {
   try {

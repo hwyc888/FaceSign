@@ -95,16 +95,37 @@ function renderCheckinSeatClassOptions() {
 }
 
 function seatSummaryHTML(board) {
-  const rate = board.total > 0 ? ((board.signed / board.total) * 100).toFixed(1) : '0.0';
   return [
-    `<button class="seat-stat filter ${seatBoardFilter === 'all' ? 'active' : ''}" data-seat-filter="all">全部学生 <strong>${board.total}</strong></button>`,
-    `<button class="seat-stat signed filter ${seatBoardFilter === 'signed' ? 'active' : ''}" data-seat-filter="signed">正常签到 <strong>${board.on_time || 0}</strong></button>`,
-    `<button class="seat-stat late filter ${seatBoardFilter === 'late' ? 'active' : ''}" data-seat-filter="late">迟到签到 <strong>${board.late || 0}</strong></button>`,
-    `<button class="seat-stat waiting filter ${seatBoardFilter === 'waiting' ? 'active' : ''}" data-seat-filter="waiting">待签到 <strong>${board.waiting || 0}</strong></button>`,
-    `<button class="seat-stat absent filter ${seatBoardFilter === 'absent' ? 'active' : ''}" data-seat-filter="absent">截止未签 <strong>${board.absent || 0}</strong></button>`,
-    `<button class="seat-stat empty filter ${seatBoardFilter === 'empty' ? 'active' : ''}" data-seat-filter="empty">空位 <strong>${board.empty_seats || 0}</strong></button>`,
-    `<span class="seat-stat rate">签到率 <strong>${rate}%</strong></span>`
+    `<button type="button" class="seat-stat signed filter ${seatBoardFilter === 'signed' ? 'active' : ''}" data-seat-filter="signed"><span>正常</span><strong>${Number(board.on_time || 0)}</strong></button>`,
+    `<button type="button" class="seat-stat late filter ${seatBoardFilter === 'late' ? 'active' : ''}" data-seat-filter="late"><span>迟到</span><strong>${Number(board.late || 0)}</strong></button>`,
+    `<button type="button" class="seat-stat waiting filter ${seatBoardFilter === 'waiting' ? 'active' : ''}" data-seat-filter="waiting"><span>待签到</span><strong>${Number(board.waiting || 0)}</strong></button>`,
+    `<button type="button" class="seat-stat absent filter ${seatBoardFilter === 'absent' ? 'active' : ''}" data-seat-filter="absent"><span>未签</span><strong>${Number(board.absent || 0)}</strong></button>`
   ].join('');
+}
+
+function renderCheckinAttendanceOverview(board) {
+  const total = Math.max(0, Number(board.total || 0));
+  const signed = Math.max(0, Number(board.signed || 0));
+  const emptySeats = Math.max(0, Number(board.empty_seats || 0));
+  const rate = total > 0 ? Math.max(0, Math.min(100, signed / total * 100)) : 0;
+  const signedValue = $('#checkinSignedCountValue');
+  const totalValue = $('#checkinTotalCount');
+  const rateValue = $('#checkinAttendanceRate');
+  const progress = $('#checkinProgressBar');
+  const progressFill = $('#checkinProgressFill');
+  const progressText = $('#checkinProgressText');
+  const emptyValue = $('#checkinEmptySeatValue');
+  if (signedValue) signedValue.textContent = String(signed);
+  if (totalValue) totalValue.textContent = `/ ${total} 人`;
+  if (rateValue) rateValue.textContent = rate.toFixed(1) + '%';
+  if (progress) progress.setAttribute('aria-valuenow', rate.toFixed(1));
+  if (progressFill) progressFill.style.width = rate.toFixed(1) + '%';
+  if (progressText) progressText.textContent = `已签到 ${signed} / ${total} 人`;
+  if (emptyValue) emptyValue.textContent = String(emptySeats);
+  const rules = $('#checkinSeatRuleSummary');
+  if (rules) rules.innerHTML =
+    `<span>迟到 <strong>${esc(board.class?.late_after || '未设置')}</strong></span>` +
+    `<span>截止 <strong>${esc(board.class?.deadline || '未设置')}</strong></span>`;
 }
 
 function attendanceStatusLabel(status, checkedAt, lastSeenAt, recognitionCount) {
@@ -126,13 +147,15 @@ function renderCheckinSeatBoard(board) {
   const container = $('#checkinSeatBoard');
   const summary = $('#checkinSeatSummary');
   const unassigned = $('#checkinSeatUnassigned');
+  renderCheckinAttendanceOverview(board);
   summary.innerHTML = seatSummaryHTML(board);
 
   $$('[data-seat-filter]').forEach(button => {
+    button.classList.toggle('active', button.dataset.seatFilter === seatBoardFilter);
     button.onclick = () => {
       seatBoardFilter = button.dataset.seatFilter || 'all';
       applySeatBoardFilter();
-      $$('.seat-stat.filter').forEach(item =>
+      $$('[data-seat-filter]').forEach(item =>
         item.classList.toggle('active', item.dataset.seatFilter === seatBoardFilter)
       );
     };
@@ -160,32 +183,26 @@ function renderCheckinSeatBoard(board) {
       const seatNo = row * perRow + col + 1;
       const student = bySeat.get(seatNo);
       if (!student) {
-        cells.push(`<div class="seat-cell empty" data-seat-status="empty">
-          <span class="seat-no">${seatNo}号</span>
-          <strong>空位</strong>
-          <span class="seat-status">暂无学生</span>
-        </div>`);
+        const emptyLabel = `${seatNo}号 · 空座位`;
+        cells.push(`<div class="seat-cell empty" data-seat-status="empty" title="${emptyLabel}" aria-label="${emptyLabel}"><strong>–</strong></div>`);
         continue;
       }
       const state = student.status || (student.signed ? 'signed' : 'waiting');
-      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}">
-        <span class="seat-no">${seatNo}号</span>
-        <strong>${esc(student.name)}</strong>
-        <span class="seat-student-no">${esc(student.student_no)}</span>
-        <span class="seat-status">${attendanceStatusLabel(state, esc(student.checked_at || ''), esc(student.last_seen_at || ''), student.recognition_count)}</span>
-      </div>`);
+      const statusText = attendanceStatusLabel(state, esc(student.checked_at || ''), esc(student.last_seen_at || ''), student.recognition_count);
+      const detailText = `${seatNo}号 · ${student.name || '未命名'} · ${student.student_no || '-'} · ${statusText}`;
+      const cellText = state === 'waiting' || state === 'absent'
+        ? String(student.name || seatNo)
+        : String(seatNo).padStart(2, '0');
+      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>
-      <div class="seat-row-cells">${cells.join('')}</div>
+      <div class="seat-row-cells" style="--seat-columns:${perRow}">${cells.join('')}</div>
     </div>`);
   }
 
-  const ruleText = board.class.late_after || board.class.deadline
-    ? `迟到：${esc(board.class.late_after || '未设置')}　截止：${esc(board.class.deadline || '未设置')}`
-    : '尚未设置迟到时间和签到截止时间';
   container.innerHTML =
-    `<div class="classroom-stage checkin-stage">讲台 / 黑板（前方）<span>${ruleText}</span></div>` +
+    `<div class="classroom-stage checkin-stage">讲台 / 黑板（前方）</div>` +
     rowHTML.join('');
 
   if (noSeat.length) {
