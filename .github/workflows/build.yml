@@ -204,18 +204,22 @@ jobs:
           $releaseBase = "https://github.com/$releaseRepo/releases/download/$releaseTag"
           $assetName = 'ffmpeg-n8.1.3-41-ga8029b6528-win64-lgpl-8.1.zip'
           $checksumsFile = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg-checksums.sha256'
+          $checksumsAssetPath = Join-Path $env:RUNNER_TEMP 'checksums.sha256'
           $ffmpegZip = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg.zip'
+          $ffmpegAssetPath = Join-Path $env:RUNNER_TEMP $assetName
           $gh = Get-Command gh.exe -ErrorAction SilentlyContinue
           if (-not $gh) { $gh = Get-Command gh -ErrorAction SilentlyContinue }
 
           try {
-            Remove-Item $checksumsFile,$ffmpegZip -Force -ErrorAction SilentlyContinue
+            Remove-Item $checksumsFile,$checksumsAssetPath,$ffmpegZip,$ffmpegAssetPath -Force -ErrorAction SilentlyContinue
 
             # Prefer GitHub CLI's release-asset API; fall back to the direct release URL.
             if ($gh) {
               & $gh.Source release download $releaseTag --repo $releaseRepo --pattern 'checksums.sha256' --dir $env:RUNNER_TEMP
-              if ($LASTEXITCODE -ne 0) {
-                Remove-Item $checksumsFile -Force -ErrorAction SilentlyContinue
+              if ($LASTEXITCODE -eq 0 -and (Test-Path $checksumsAssetPath -PathType Leaf)) {
+                Move-Item $checksumsAssetPath $checksumsFile -Force
+              } else {
+                Remove-Item $checksumsFile,$checksumsAssetPath -Force -ErrorAction SilentlyContinue
               }
             }
             if (-not (Test-Path $checksumsFile -PathType Leaf)) {
@@ -230,8 +234,10 @@ jobs:
 
             if ($gh) {
               & $gh.Source release download $releaseTag --repo $releaseRepo --pattern $assetName --dir $env:RUNNER_TEMP
-              if ($LASTEXITCODE -ne 0) {
-                Remove-Item $ffmpegZip -Force -ErrorAction SilentlyContinue
+              if ($LASTEXITCODE -eq 0 -and (Test-Path $ffmpegAssetPath -PathType Leaf)) {
+                Move-Item $ffmpegAssetPath $ffmpegZip -Force
+              } else {
+                Remove-Item $ffmpegZip,$ffmpegAssetPath -Force -ErrorAction SilentlyContinue
               }
             }
             if (-not (Test-Path $ffmpegZip -PathType Leaf)) {
