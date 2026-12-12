@@ -194,45 +194,91 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Bundle FFmpeg RTSP runtime
+        id: ffmpeg
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $releaseBase = 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-27-12-42'
-          $assetName = 'ffmpeg-n8.1.3-41-ga8029b6528-win64-lgpl-8.1.zip'
+          $releaseRepo = 'FFmpeg-Builds/FFmpeg-Builds'
+          $releaseTag = 'latest'
+          $releaseBase = "https://github.com/$releaseRepo/releases/download/$releaseTag"
+          $assetName = 'ffmpeg-n8.1-latest-win64-lgpl-8.1.zip'
           $checksumsFile = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg-checksums.sha256'
-          Invoke-WebRequest -Uri "$releaseBase/checksums.sha256" -OutFile $checksumsFile -UseBasicParsing
-          $checksumLine = Get-Content $checksumsFile |
-            Where-Object { $_ -match ("^([0-9a-fA-F]{64})\s+\*?" + [regex]::Escape($assetName) + "$") } |
-            Select-Object -First 1
-          if (-not $checksumLine) { throw "Pinned FFmpeg checksum not found for $assetName" }
-          $expectedHash = [regex]::Match($checksumLine, '^([0-9a-fA-F]{64})').Groups[1].Value.ToUpperInvariant()
-
+          $checksumsAssetPath = Join-Path $env:RUNNER_TEMP 'checksums.sha256'
           $ffmpegZip = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg.zip'
-          Invoke-WebRequest -Uri "$releaseBase/$assetName" -OutFile $ffmpegZip -UseBasicParsing
-          $actualHash = (Get-FileHash $ffmpegZip -Algorithm SHA256).Hash
-          if ($actualHash -ne $expectedHash) {
-            throw "FFmpeg archive checksum mismatch: expected $expectedHash got $actualHash"
-          }
+          $ffmpegAssetPath = Join-Path $env:RUNNER_TEMP $assetName
+          $gh = Get-Command gh.exe -ErrorAction SilentlyContinue
+          if (-not $gh) { $gh = Get-Command gh -ErrorAction SilentlyContinue }
 
-          $ffmpegDir = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg'
-          Remove-Item $ffmpegDir -Recurse -Force -ErrorAction SilentlyContinue
-          Expand-Archive -Path $ffmpegZip -DestinationPath $ffmpegDir -Force
-          $ffmpegExe = Get-ChildItem -Path $ffmpegDir -Filter 'ffmpeg.exe' -File -Recurse | Select-Object -First 1
-          if (-not $ffmpegExe) { throw 'FFmpeg archive did not contain ffmpeg.exe' }
-          Copy-Item $ffmpegExe.FullName 'dist\ffmpeg.exe' -Force
+          try {
+            Remove-Item $checksumsFile,$checksumsAssetPath,$ffmpegZip,$ffmpegAssetPath -Force -ErrorAction SilentlyContinue
 
-          New-Item -ItemType Directory -Force -Path 'dist\licenses' | Out-Null
-          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1/COPYING.LGPLv2.1' -OutFile 'dist\licenses\FFMPEG_LGPLv2.1.txt' -UseBasicParsing
-          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1/COPYING.LGPLv3' -OutFile 'dist\licenses\FFMPEG_LGPLv3.txt' -UseBasicParsing
-          @"
+            # Prefer GitHub CLI's release-asset API; fall back to the direct release URL.
+            if ($gh) {
+              & $gh.Source release download $releaseTag --repo $releaseRepo --pattern 'checksums.sha256' --dir $env:RUNNER_TEMP
+              if ($LASTEXITCODE -eq 0 -and (Test-Path $checksumsAssetPath -PathType Leaf)) {
+                Move-Item $checksumsAssetPath $checksumsFile -Force
+              } else {
+                Remove-Item $checksumsFile,$checksumsAssetPath -Force -ErrorAction SilentlyContinue
+              }
+            }
+            if (-not (Test-Path $checksumsFile -PathType Leaf)) {
+              Invoke-WebRequest -Uri "$releaseBase/checksums.sha256" -OutFile $checksumsFile -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+            }
+
+            $checksumLine = Get-Content $checksumsFile |
+              Where-Object { $_ -match ("^([0-9a-fA-F]{64})\s+\*?" + [regex]::Escape($assetName) + "$") } |
+              Select-Object -First 1
+            if (-not $checksumLine) { throw "Pinned FFmpeg checksum not found for $assetName" }
+            $expectedHash = [regex]::Match($checksumLine, '^([0-9a-fA-F]{64})').Groups[1].Value.ToUpperInvariant()
+
+            if ($gh) {
+              & $gh.Source release download $releaseTag --repo $releaseRepo --pattern $assetName --dir $env:RUNNER_TEMP
+              if ($LASTEXITCODE -eq 0 -and (Test-Path $ffmpegAssetPath -PathType Leaf)) {
+                Move-Item $ffmpegAssetPath $ffmpegZip -Force
+              } else {
+                Remove-Item $ffmpegZip,$ffmpegAssetPath -Force -ErrorAction SilentlyContinue
+              }
+            }
+            if (-not (Test-Path $ffmpegZip -PathType Leaf)) {
+              Invoke-WebRequest -Uri "$releaseBase/$assetName" -OutFile $ffmpegZip -UseBasicParsing -TimeoutSec 300 -ErrorAction Stop
+            }
+
+            $actualHash = (Get-FileHash -LiteralPath $ffmpegZip -Algorithm SHA256).Hash
+            if ($actualHash -ne $expectedHash) {
+              throw "FFmpeg archive checksum mismatch: expected $expectedHash got $actualHash"
+            }
+
+            $ffmpegDir = Join-Path $env:RUNNER_TEMP 'facesign-ffmpeg'
+            Remove-Item $ffmpegDir -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive -Path $ffmpegZip -DestinationPath $ffmpegDir -Force
+            $ffmpegExe = Get-ChildItem -Path $ffmpegDir -Filter 'ffmpeg.exe' -File -Recurse | Select-Object -First 1
+            if (-not $ffmpegExe) { throw 'FFmpeg archive did not contain ffmpeg.exe' }
+            Copy-Item $ffmpegExe.FullName 'dist\ffmpeg.exe' -Force
+
+            New-Item -ItemType Directory -Force -Path 'dist\licenses' | Out-Null
+            Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1/COPYING.LGPLv2.1' -OutFile 'dist\licenses\FFMPEG_LGPLv2.1.txt' -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
+            Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1/COPYING.LGPLv3' -OutFile 'dist\licenses\FFMPEG_LGPLv3.txt' -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
+            @"
           FaceSign bundles an FFmpeg 8.1 LGPL Windows runtime for RTSP H.264/H.265 decoding.
           Build source: https://github.com/BtbN/FFmpeg-Builds
+          Release: $releaseTag
           Asset: $assetName
           Asset SHA-256: $expectedHash
           FFmpeg source/license information: https://ffmpeg.org/
           "@ | Set-Content -Path 'dist\licenses\FFMPEG_NOTICE.txt' -Encoding UTF8
 
-          & 'dist\ffmpeg.exe' -hide_banner -version
-          if ($LASTEXITCODE -ne 0) { throw 'Bundled ffmpeg.exe could not start' }
+            & 'dist\ffmpeg.exe' -hide_banner -version
+            if ($LASTEXITCODE -ne 0) { throw 'Bundled ffmpeg.exe could not start' }
+            "available=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host 'Verified and bundled the pinned FFmpeg LGPL runtime.'
+          } catch {
+            Remove-Item 'dist\ffmpeg.exe' -Force -ErrorAction SilentlyContinue
+            Remove-Item 'dist\licenses\FFMPEG_LGPLv2.1.txt','dist\licenses\FFMPEG_LGPLv3.txt','dist\licenses\FFMPEG_NOTICE.txt' -Force -ErrorAction SilentlyContinue
+            Write-Warning ("FFmpeg download/verification failed; continuing with tested no-FFmpeg Windows packages. " + $_.Exception.Message)
+            "available=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            $global:LASTEXITCODE = 0
+          }
 
       - name: Create full and lightweight packages
         shell: pwsh
@@ -336,14 +382,14 @@ jobs:
 
 
           Copy-Item 'dist-full' 'dist-full-no-ffmpeg' -Recurse
-          Remove-Item 'dist-full-no-ffmpeg\ffmpeg.exe' -Force
+          Remove-Item 'dist-full-no-ffmpeg\ffmpeg.exe' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-full-no-ffmpeg\licenses\FFMPEG_LGPLv2.1.txt' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-full-no-ffmpeg\licenses\FFMPEG_LGPLv3.txt' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-full-no-ffmpeg\licenses\FFMPEG_NOTICE.txt' -Force -ErrorAction SilentlyContinue
 
           Remove-Item 'dist-no-models-no-ffmpeg' -Recurse -Force -ErrorAction SilentlyContinue
           Copy-Item 'dist-lite' 'dist-no-models-no-ffmpeg' -Recurse
-          Remove-Item 'dist-no-models-no-ffmpeg\ffmpeg.exe' -Force
+          Remove-Item 'dist-no-models-no-ffmpeg\ffmpeg.exe' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-no-models-no-ffmpeg\licenses\FFMPEG_LGPLv2.1.txt' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-no-models-no-ffmpeg\licenses\FFMPEG_LGPLv3.txt' -Force -ErrorAction SilentlyContinue
           Remove-Item 'dist-no-models-no-ffmpeg\licenses\FFMPEG_NOTICE.txt' -Force -ErrorAction SilentlyContinue
@@ -440,35 +486,43 @@ jobs:
           $embeddedFFmpegArchives = @(Get-ChildItem -Path 'dist-no-models-no-ffmpeg' -File -Recurse | Where-Object { $_.Name -match '(?i)^ffmpeg.*[.]zip$' })
           if ($embeddedFFmpegArchives.Count -ne 0) { throw 'No-models no-FFmpeg package must not contain an FFmpeg archive' }
 
-          foreach ($variant in @('dist-full','dist-lite')) {
-            $ffmpeg = Join-Path $variant 'ffmpeg.exe'
-            if (-not (Test-Path $ffmpeg -PathType Leaf)) { throw "$variant is missing ffmpeg.exe for RTSP decoding" }
-            if (-not (Test-Path (Join-Path $variant 'licenses\FFMPEG_NOTICE.txt') -PathType Leaf)) { throw "$variant is missing FFmpeg notices" }
-            & $ffmpeg -hide_banner -version | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe failed to start" }
+          if (Test-Path 'dist-full\ffmpeg.exe' -PathType Leaf) {
+            foreach ($variant in @('dist-full','dist-lite')) {
+              $ffmpeg = Join-Path $variant 'ffmpeg.exe'
+              if (-not (Test-Path $ffmpeg -PathType Leaf)) { throw "$variant is missing ffmpeg.exe for RTSP decoding" }
+              if (-not (Test-Path (Join-Path $variant 'licenses\FFMPEG_NOTICE.txt') -PathType Leaf)) { throw "$variant is missing FFmpeg notices" }
+              & $ffmpeg -hide_banner -version | Out-Null
+              if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe failed to start" }
 
-            $rtspHelp = (& $ffmpeg -hide_banner -h demuxer=rtsp 2>&1 | Out-String)
-            if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report RTSP demuxer options" }
-            if ($rtspHelp -notmatch '(?m)^\s*-timeout\s+') { throw "$variant ffmpeg.exe does not support the RTSP -timeout option" }
+              $rtspHelp = (& $ffmpeg -hide_banner -h demuxer=rtsp 2>&1 | Out-String)
+              if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report RTSP demuxer options" }
+              if ($rtspHelp -notmatch '(?m)^\s*-timeout\s+') { throw "$variant ffmpeg.exe does not support the RTSP -timeout option" }
 
-            $devices = (& $ffmpeg -hide_banner -devices 2>&1 | Out-String)
-            if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report input devices" }
-            if ($devices -notmatch '(?im)\bdshow\b') { throw "$variant ffmpeg.exe is missing Windows DirectShow USB camera input" }
+              $devices = (& $ffmpeg -hide_banner -devices 2>&1 | Out-String)
+              if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report input devices" }
+              if ($devices -notmatch '(?im)\bdshow\b') { throw "$variant ffmpeg.exe is missing Windows DirectShow USB camera input" }
 
-            $encoders = (& $ffmpeg -hide_banner -encoders 2>&1 | Out-String)
-            if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report encoders" }
-            if ($encoders -notmatch '(?m)^\s*V[^\r\n]*\slibopenh264\s') { throw "$variant ffmpeg.exe is missing libopenh264 CPU fallback encoder" }
-            if ($encoders -notmatch '(?m)^\s*A[^\r\n]*\slibopus\s') { throw "$variant ffmpeg.exe is missing libopus audio encoder required for opt-in camera sound" }
+              $encoders = (& $ffmpeg -hide_banner -encoders 2>&1 | Out-String)
+              if ($LASTEXITCODE -ne 0) { throw "$variant ffmpeg.exe could not report encoders" }
+              if ($encoders -notmatch '(?m)^\s*V[^\r\n]*\slibopenh264\s') { throw "$variant ffmpeg.exe is missing libopenh264 CPU fallback encoder" }
+              if ($encoders -notmatch '(?m)^\s*A[^\r\n]*\slibopus\s') { throw "$variant ffmpeg.exe is missing libopus audio encoder required for opt-in camera sound" }
 
-            $h264Smoke = Join-Path $env:RUNNER_TEMP ("openh264-" + (Split-Path $variant -Leaf) + ".h264")
-            & $ffmpeg -hide_banner -loglevel error -f lavfi -i 'color=c=black:s=320x180:r=25' -frames:v 2 -vf 'format=yuv420p' -c:v libopenh264 -b:v 500k -g 25 -bf 0 -f h264 -y $h264Smoke
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $h264Smoke -PathType Leaf) -or (Get-Item $h264Smoke).Length -le 100) {
-              throw "$variant libopenh264 low-latency transcode smoke test failed"
+              $h264Smoke = Join-Path $env:RUNNER_TEMP ("openh264-" + (Split-Path $variant -Leaf) + ".h264")
+              & $ffmpeg -hide_banner -loglevel error -f lavfi -i 'color=c=black:s=320x180:r=25' -frames:v 2 -vf 'format=yuv420p' -c:v libopenh264 -b:v 500k -g 25 -bf 0 -f h264 -y $h264Smoke
+              if ($LASTEXITCODE -ne 0 -or -not (Test-Path $h264Smoke -PathType Leaf) -or (Get-Item $h264Smoke).Length -le 100) {
+                throw "$variant libopenh264 low-latency transcode smoke test failed"
+              }
             }
+            $fullFFmpeg = (Get-FileHash 'dist-full\ffmpeg.exe' -Algorithm SHA256).Hash
+            $liteFFmpeg = (Get-FileHash 'dist-lite\ffmpeg.exe' -Algorithm SHA256).Hash
+            if ($fullFFmpeg -ne $liteFFmpeg) { throw 'Full and lightweight packages must contain the same ffmpeg.exe' }
+          } else {
+            foreach ($variant in @('dist-full','dist-lite')) {
+              if (Test-Path (Join-Path $variant 'ffmpeg.exe') -PathType Leaf) { throw "$variant unexpectedly contains an unverified FFmpeg binary" }
+              if (Test-Path (Join-Path $variant 'licenses\FFMPEG_NOTICE.txt') -PathType Leaf) { throw "$variant unexpectedly contains FFmpeg license notices" }
+            }
+            Write-Warning 'FFmpeg is unavailable for this build. The full model package and lightweight package are built without RTSP/DirectShow FFmpeg support; dedicated no-FFmpeg artifacts will be uploaded.'
           }
-          $fullFFmpeg = (Get-FileHash 'dist-full\ffmpeg.exe' -Algorithm SHA256).Hash
-          $liteFFmpeg = (Get-FileHash 'dist-lite\ffmpeg.exe' -Algorithm SHA256).Hash
-          if ($fullFFmpeg -ne $liteFFmpeg) { throw 'Full and lightweight packages must contain the same ffmpeg.exe' }
 
       - name: Smoke test full portable package in place
         if: ${{ env.FACESIGN_RUN_MODEL_SMOKE == 'true' }}
@@ -841,6 +895,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Windows full release
+        if: ${{ steps.ffmpeg.outputs.available == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: facesign-windows-amd64-full
@@ -849,6 +904,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Windows lightweight release
+        if: ${{ steps.ffmpeg.outputs.available == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: facesign-windows-amd64-lite

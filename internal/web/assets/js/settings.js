@@ -38,6 +38,12 @@ function renderAppSettings() {
   const livenessDisabled = Boolean(appSettingsCache.disable_liveness_detection);
   if (disableLivenessCheckbox) disableLivenessCheckbox.checked = livenessDisabled;
   if (disableLivenessState) disableLivenessState.textContent = livenessDisabled ? '已关闭 · 全局生效' : '已启用';
+  const checkinLivenessStatus = $('#checkinLivenessStatus');
+  if (checkinLivenessStatus) {
+    checkinLivenessStatus.textContent = livenessDisabled ? '活体检测已关闭' : '活体防伪保护开启';
+    checkinLivenessStatus.classList.toggle('disabled', livenessDisabled);
+    checkinLivenessStatus.setAttribute('aria-label', livenessDisabled ? '活体检测已关闭' : '活体防伪保护已开启');
+  }
 
   const realtimeFields = {};
   REALTIME_STATUS_FIELDS.forEach(([id, key, field]) => {
