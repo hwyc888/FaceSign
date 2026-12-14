@@ -246,7 +246,9 @@ function renderFaceCompareResult(result) {
   decision.classList.toggle('face-compare-negative', !result.matched);
 
   const reference = $('#referenceImage');
-  const url = result.matched && window.faceSignUI?.preview(best?.student?.id, '正面');
+  const url = result.matched && best && ['正面','左侧','右侧','轻微抬头','轻微低头','其他']
+    .map(angle => window.faceSignUI?.preview(best.student.id, angle)).find(Boolean);
+  $('#referenceHint').textContent = !result.matched ? '未匹配到学生' : '库中仅有特征值，请在学生管理补采照片后于本次会话查看';
   if (url) reference.src = url;
   else reference.removeAttribute('src');
   reference.hidden = !url;
@@ -275,12 +277,13 @@ $('#faceCompareRun').addEventListener('click', async () => {
   if (!faceCompareBlob) return;
   const button = $('#faceCompareRun');
   button.disabled = true;
+  const submittedPhoto = faceCompareBlob;
   button.textContent = '正在提取特征并比对…';
   try {
     const form = new FormData();
     form.append('file', faceCompareBlob, 'face-compare.jpg');
     const result = await api('/api/face-compare', {method: 'POST', body: form});
-    renderFaceCompareResult(result);
+    if (faceCompareBlob === submittedPhoto) renderFaceCompareResult(result);
   } catch (error) {
     toast(error.message || '人脸比对失败');
   } finally {

@@ -95,7 +95,7 @@ window.faceSignUI = (() => {
     const filter = () => {
       const query = field.value.trim().toLowerCase();
       for (const row of $(id).rows) {
-        const text = row.querySelector('[data-label="账号"] strong')?.textContent || Array.from(row.cells).slice(0,2).map(cell => cell.textContent).join(' ');
+        const text = row.querySelector('[data-label="账号"] strong, .student-toggle > span:first-child')?.textContent || row.textContent;
         row.classList.toggle('search-miss', !!query && !text.toLowerCase().includes(query));
       }
     };
@@ -163,26 +163,26 @@ window.faceSignUI = (() => {
       minuteGrid.append(line);
     }
   }
-  // Only the last successfully enrolled student's previews, in memory, never in storage.
-  let owner = 0;
+  // Session-only previews, keyed by student and angle. Never persist biometric photos.
   const previews = new Map();
-  function clearPreviews() {
-    previews.forEach(url => URL.revokeObjectURL(url));
-    previews.clear();
-    owner = 0;
+  function clearPreviews(studentID) {
+    for (const [key, url] of previews) {
+      if (studentID && !key.startsWith(`${studentID}:`)) continue;
+      URL.revokeObjectURL(url);
+      previews.delete(key);
+    }
     $('#referenceImage').removeAttribute('src');
     $('#referenceImage').hidden = true;
     $$('#sampleChecklist img').forEach(img => img.remove());
   }
   function remember(id, angle, blob) {
     if (!id || !blob || $('#appShell').classList.contains('hidden')) return;
-    if (owner !== Number(id)) clearPreviews();
-    owner = Number(id);
-    if (previews.has(angle)) URL.revokeObjectURL(previews.get(angle));
-    previews.set(angle, URL.createObjectURL(blob));
+    const key = `${id}:${angle}`;
+    if (previews.has(key)) URL.revokeObjectURL(previews.get(key));
+    previews.set(key, URL.createObjectURL(blob));
   }
-  function preview(id, angle) { return owner === Number(id) && previews.get(angle); }
-  window.addEventListener('pagehide', clearPreviews);
+  function preview(id, angle) { return previews.get(`${id}:${angle}`); }
+  window.addEventListener('pagehide', () => clearPreviews());
   new MutationObserver(() => {
     if ($('#appShell').classList.contains('hidden')) clearPreviews();
   }).observe($('#appShell'), {attributes:true, attributeFilter:['class']});

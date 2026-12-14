@@ -48,6 +48,29 @@
 #rollRows button.focused,#rollRows button:hover{color:var(--blue);background:#eff5ff;border-radius:8px}
 .quick-find{width:min(100%,260px);padding:10px 12px}
 .student-directory .quick-find{margin:12px 0;width:100%}
+#appShell .student-directory :is(table,tbody){display:block;width:100%;min-width:0}
+#appShell .student-directory thead,#appShell .student-directory td::before{display:none}
+#appShell .student-directory .student-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);border-radius:8px;padding:0;margin:0}
+#appShell .student-directory .student-row td{min-width:0;display:block;border:0;padding:5px 8px;white-space:normal;overflow-wrap:anywhere}
+#appShell .student-directory .student-row td:first-child{grid-column:1/-1;padding:0}
+#appShell .student-directory .student-row td:last-child{grid-column:1/-1;padding-bottom:12px}
+#appShell .student-row:not(:has([aria-expanded=true])) td:not(:first-child){display:none}
+#appShell .student-row:has([aria-expanded=true]){background:#eff5ff}
+#appShell .student-toggle{display:grid;grid-template-columns:minmax(0,1fr) auto auto 14px;align-items:center;gap:10px;width:100%;text-align:left;min-height:60px;padding:8px 10px;background:none;color:var(--muted);font-size:13px;border:0;box-shadow:none}
+.student-toggle span{min-width:0;white-space:nowrap}
+.student-toggle :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis}
+.student-toggle strong{color:var(--ink);font-size:15px}
+.student-toggle small{font-size:12px;font-weight:400}
+.student-toggle::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.student-toggle[aria-expanded=true]::after{transform:rotate(45deg)}
+#appShell .student-toggle[aria-expanded=true],.student-toggle[aria-expanded=true] strong{color:var(--blue)}
+#appShell #enrollFaceGuide{width:auto;aspect-ratio:5/6;max-width:80%;height:69%;border-radius:46%;border:2px solid #99f6e4}
+#appShell .enroll-video-wrap{container-type:size}
+#appShell #enrollFaceGuide{height:min(69cqh,90cqw)}
+#appShell .capture-face-hint{position:static;transform:none;white-space:normal;text-align:center;padding:6px 10px;color:var(--muted);background:transparent;font-size:13px}
+#appShell .enroll-video-wrap .camera-realtime-status{bottom:5px;flex-wrap:nowrap;overflow:auto;max-width:100%}
+#appShell .enroll-video-wrap .camera-stat{white-space:nowrap}
+#referenceHint{max-width:22em;line-height:1.8;text-align:center;padding:18px}
 .settings-index{display:flex;gap:5px;overflow:auto;padding:10px;margin-bottom:14px}
 .settings-index button[aria-pressed=true]{color:var(--blue);background:#edf3ff;font-weight:650}
 #page-settings .settings-secondary-card{margin-top:0}
@@ -150,12 +173,7 @@
   .student-directory .quick-find{position:sticky;top:0;z-index:2;max-width:none}
   #appShell .student-directory table,#appShell .student-directory tbody{display:block;min-width:0;width:100%}
   .student-directory thead{display:none}
-  .student-directory tr{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:1px solid var(--line);padding:8px 4px;border-radius:7px}
-  #appShell .student-directory td{border:0;min-width:0;padding:4px;white-space:normal;overflow-wrap:anywhere}
-  .student-directory td:nth-child(2){grid-row:1;grid-column:1;font-weight:700}
-  .student-directory td:nth-child(5){grid-row:1;grid-column:3}
-  .student-directory td:nth-child(3){grid-row:2;grid-column:1/3}
-  .student-directory td:nth-child(6){grid-column:1/-1}
+  .student-directory .table-wrap{scroll-padding-top:66px}
   #appShell .student-directory :is(select,input){width:100%;min-width:0}
   #appShell .student-directory .student-actions{display:flex;flex-wrap:wrap;gap:6px}
   #appShell .student-actions button{font-size:12px;padding:5px 8px}

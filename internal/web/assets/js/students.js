@@ -10,13 +10,16 @@ async function loadStudents() {
     if (!classesCache.length) await loadClasses();
     const items = await api('/api/students');
     studentsCache = items;
+    const expanded = $('#studentsBody .student-toggle[aria-expanded="true"]')?.dataset.student;
     $('#studentsBody').innerHTML = items.map(s => `
-      <tr>
-        <td>${esc(s.student_no)}</td>
-        <td>${esc(s.name)}</td>
+      <tr class="student-row">
+        <td colspan="6"><button type="button" class="student-toggle" data-student="${s.id}" aria-expanded="${expanded === String(s.id)}">
+          <span><strong>${esc(s.name)}</strong><small>${esc(s.student_no)}</small></span>
+          <span class="seat-summary">${s.seat_no ? Number(s.seat_no) + ' 号座位' : '未编排'}</span>
+          <span>${s.face_count ? Number(s.face_count) + ' 个样本' : '未录入'}</span>
+        </button></td>
         <td><select class="table-class-select" data-student-class="${s.id}" ${hasPermission('can_edit_students') ? '' : 'disabled'}>${classOptionsHTML(s.class_name, false)}</select></td>
         <td><input class="seat-number-input" data-student-seat="${s.id}" type="number" min="0" value="${s.seat_no || ''}" placeholder="未编排" ${hasPermission('can_arrange_seats') ? '' : 'disabled'}></td>
-        <td><span class="badge ${s.face_count > 0 ? 'yes' : 'no'}">${s.face_count > 0 ? s.face_count + ' 个样本' : '未录入'}</span></td>
         <td>
           <div class="student-actions">
             ${hasPermission('can_edit_students') ? '<button data-edit-student="' + s.id + '">编辑资料</button>' : ''}
@@ -27,6 +30,12 @@ async function loadStudents() {
       </tr>
     `).join('') || '<tr><td colspan="6">暂无学生</td></tr>';
 
+    $$('#studentsBody .student-toggle').forEach(toggle => {
+      toggle.onclick = () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        $$('#studentsBody .student-toggle').forEach(item => item.setAttribute('aria-expanded', String(item === toggle && open)));
+      };
+    });
     $$('[data-student-class]').forEach(select => {
       select.onchange = async () => {
         const studentID = Number(select.dataset.studentClass);
@@ -67,6 +76,7 @@ async function loadStudents() {
           });
           if (student) student.seat_no = seatNo;
           input.value = seatNo > 0 ? String(seatNo) : '';
+          input.closest('tr').querySelector('.seat-summary').textContent = seatNo ? seatNo + ' 号座位' : '未编排';
           toast(seatNo > 0 ? ('座位号已设为 ' + seatNo) : '座位号已清空');
           if (typeof loadCheckinSeatBoard === 'function') await loadCheckinSeatBoard();
         } catch (e) {
@@ -88,6 +98,7 @@ async function loadStudents() {
         try {
           const deletedID = Number(button.dataset.del);
           await api(`/api/students/${deletedID}`, {method: 'DELETE'});
+          window.faceSignUI?.clearPreviews(deletedID);
           if (samplesStudent && Number(samplesStudent.id) === deletedID) clearSampleSelection();
           await loadStudents();
           await loadHealth();
@@ -263,7 +274,7 @@ async function openSamplesPanel(studentID, options = {}) {
         try {
           await api(`/api/students/${student.id}/faces/${button.dataset.deleteSample}`, {method: 'DELETE'});
           await loadStudents();
-          window.faceSignUI?.clearPreviews();
+          window.faceSignUI?.clearPreviews(student.id);
           await openSamplesPanel(student.id, {scroll: false});
         } catch (e) {
           toast(e.message);

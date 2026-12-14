@@ -253,8 +253,8 @@
                   <span class="capture-angle" id="enrollAngleState">本次采集角度：正面</span>
                 </div>
                 <div id="enrollFaceGuide" class="face-guide" tabindex="0" aria-label="人脸引导框，可用鼠标或触摸拖动，方向键微调，Home键恢复居中" title="拖动调整位置；双击恢复居中"></div>
-                <div class="capture-face-hint" id="enrollFaceHint">拖动圆圈调整位置，将脸部完整放入引导框；双击可恢复居中</div>
               </div>
+              <div class="capture-face-hint" id="enrollFaceHint">请将脸部放入框内 · 拖动调整，双击居中</div>
 
               <div class="capture-toolbar">
                 <button id="toggleEnrollCamera" type="button">打开摄像头</button>
@@ -466,7 +466,7 @@
                 <strong id="faceCompareThreshold">--</strong>
               </div>
               <div class="compare-reference"><h3>最相似的学生</h3>
-                <div class="reference-photo"><img id="referenceImage" hidden alt="本次会话采集的正面样本"><span>暂无可展示的样本原图</span></div>
+                <div class="reference-photo"><img id="referenceImage" hidden alt="本次会话采集的学生样本"><span id="referenceHint">暂无可用的样本照片</span></div>
                 <div class="face-compare-match" id="faceCompareBestMatch"></div>
               </div>
               <p id="faceCompareMeta" class="muted compact face-compare-meta"></p>
