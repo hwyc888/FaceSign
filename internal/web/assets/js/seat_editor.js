@@ -22,6 +22,7 @@ async function openClassSeatEditor(classID, options = {}) {
   if (Number(window.classSeatEditorID || 0) !== Number(classID)) {
     classSeatEditorSelectedStudentIDs.clear();
     classSeatEditorStudentFilter = 'all';
+    $('#seatSearch').value = '';
   }
   window.classSeatEditorID = Number(classID);
   classSeatEditorSelectedStudentID = 0;
@@ -38,7 +39,7 @@ async function openClassSeatEditor(classID, options = {}) {
   $('#seatEditorLateAfter').value = item.late_after || '';
   $('#seatEditorDeadline').value = item.deadline || '';
   await reloadClassSeatEditor();
-  $('#classSeatEditor').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (options.scroll !== false) $('#page-seating').scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
 
 function closeClassSeatEditor() {
@@ -81,8 +82,11 @@ function setSeatEditorSelection(studentID) {
 }
 
 
+$('#seatSearch').addEventListener('input', renderSeatEditorBulkControls);
 function filteredSeatEditorStudents() {
+  const query = $('#seatSearch').value.trim().toLowerCase();
   return classSeatEditorStudents.filter(student => {
+    if (query && !`${student.name} ${student.student_no}`.toLowerCase().includes(query)) return false;
     const assigned = Number(student.seat_no || 0) > 0;
     if (classSeatEditorStudentFilter === 'assigned') return assigned;
     if (classSeatEditorStudentFilter === 'unassigned') return !assigned;
@@ -109,6 +113,9 @@ function updateSeatEditorBulkState() {
     selectVisible.indeterminate = selectedVisible > 0 && selectedVisible < visible.length;
     selectVisible.disabled = visible.length === 0;
   }
+  $$('#seatEditorBoard [data-editor-student-id]').forEach(cell => {
+    cell.classList.toggle('bulk-chosen', classSeatEditorSelectedStudentIDs.has(Number(cell.dataset.editorStudentId)));
+  });
   const arrangeButton = $('#seatEditorArrangeSelected');
   if (arrangeButton) arrangeButton.disabled = classSeatEditorSelectedStudentIDs.size === 0;
   const clearButton = $('#seatEditorClearSelection');
@@ -216,10 +223,12 @@ function renderClassSeatEditor() {
       }
     }
     rowHTML.push(`<div class="seat-editor-row">
-      <div class="seat-row-label">第${row + 1}排</div>
+      <div class="seat-row-label">${row + 1}排</div>
       <div class="seat-editor-row-cells">${seats.join('')}</div>
+      <div class="seat-row-end" aria-hidden="true">${row + 1}排</div>
     </div>`);
   }
+  $('#seatEditorBoard').style.setProperty('--seat-columns', String(Math.max(1, perRow)));
   $('#seatEditorBoard').innerHTML = rowHTML.join('') ||
     '<div class="seat-board-empty">请先设置有效的排数和每排人数。</div>';
 

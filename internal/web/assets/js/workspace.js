@@ -163,5 +163,39 @@ window.faceSignUI = (() => {
       minuteGrid.append(line);
     }
   }
-  return {setRoster, syncThresholds, showMinutes};
+  // Only the last successfully enrolled student's previews, in memory, never in storage.
+  let owner = 0;
+  const previews = new Map();
+  function clearPreviews() {
+    previews.forEach(url => URL.revokeObjectURL(url));
+    previews.clear();
+    owner = 0;
+    $('#referenceImage').removeAttribute('src');
+    $('#referenceImage').hidden = true;
+    $$('#sampleChecklist img').forEach(img => img.remove());
+  }
+  function remember(id, angle, blob) {
+    if (!id || !blob || $('#appShell').classList.contains('hidden')) return;
+    if (owner !== Number(id)) clearPreviews();
+    owner = Number(id);
+    if (previews.has(angle)) URL.revokeObjectURL(previews.get(angle));
+    previews.set(angle, URL.createObjectURL(blob));
+  }
+  function preview(id, angle) { return owner === Number(id) && previews.get(angle); }
+  window.addEventListener('pagehide', clearPreviews);
+  new MutationObserver(() => {
+    if ($('#appShell').classList.contains('hidden')) clearPreviews();
+  }).observe($('#appShell'), {attributes:true, attributeFilter:['class']});
+  const board = $('#checkinSeatBoard');
+  const flip = button('讲台视角', () => {
+    const front = board.classList.toggle('from-front');
+    flip.textContent = front ? '讲台视角 ▾' : '学生视角 ▾';
+    flip.setAttribute('aria-pressed', front);
+  });
+  flip.id = 'viewDirection';
+  flip.textContent = '讲台视角 ▾';
+  flip.setAttribute('aria-pressed', 'true');
+  board.classList.add('from-front');
+  $('#seatView').before(flip);
+  return {setRoster, syncThresholds, showMinutes, remember, preview, clearPreviews};
 })();

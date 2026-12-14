@@ -245,6 +245,11 @@ function renderFaceCompareResult(result) {
   decision.classList.toggle('face-compare-positive', Boolean(result.matched));
   decision.classList.toggle('face-compare-negative', !result.matched);
 
+  const reference = $('#referenceImage');
+  const url = result.matched && window.faceSignUI?.preview(best?.student?.id, '正面');
+  if (url) reference.src = url;
+  else reference.removeAttribute('src');
+  reference.hidden = !url;
   const bestMatch = $('#faceCompareBestMatch');
   if (!best) {
     bestMatch.innerHTML = '<p class="muted">当前人脸库暂无可用于比对的样本。</p>';

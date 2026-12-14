@@ -130,7 +130,7 @@
   #page-users .user-create-form>button{grid-area:1/3;min-height:42px}
   #page-users .user-permission-grid{grid-column:1/-1;display:flex;gap:24px;flex-wrap:wrap}
 }
-@media(min-width:1181px){
+@media(min-width:1025px){
   .roll-mode .checkin-dashboard{grid-template-columns:minmax(0,1fr) minmax(366px,32%)}
   .roll-mode .checkin-right-card{grid-column:1;grid-row:1}
   .roll-mode .checkin-main-column{grid-column:2;grid-row:1;grid-template-rows:auto 1fr}
@@ -159,15 +159,105 @@
   #appShell .student-directory :is(select,input){width:100%;min-width:0}
   #appShell .student-directory .student-actions{display:flex;flex-wrap:wrap;gap:6px}
   #appShell .student-actions button{font-size:12px;padding:5px 8px}
-  #classSeatEditor:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(316px,32%);gap:16px;align-content:start}
-  #classSeatEditor>.card-head,#seatEditorSettingsForm{grid-column:1/-1}
-  #classSeatEditor .seat-editor-bulk-panel{grid-column:2;grid-row:3/7;margin:0;padding:16px;align-self:start}
+  #classSeatEditor:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,32%);gap:12px 20px;align-content:start;margin:12px 0 0;padding:0;border:none;background:none}
+  #classSeatEditor>.card-head,#seatConfig{grid-column:1/-1}
+  #classSeatEditor>.card-head{margin:0}
+  #classSeatEditor>.card-head p,#page-seating>.card>p,#page-seating>.card>.card-head p{display:none}
+  #classSeatEditor .seat-editor-bulk-panel{grid-column:2;grid-row:3/7;margin:0;padding:16px;align-self:start;min-width:0;background:white;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+  #classSeatEditor .seat-editor-board{grid-row:3}
+  #classSeatEditor .seat-editor-toolbar{grid-row:5}
+  #classSeatEditor .seat-editor-unassigned{grid-row:6}
+  #classSeatEditor .seat-editor-student-option{min-width:0}
+  #page-seating>.card{padding:20px}
+  #page-seating>.card>.card-head{margin:0;align-items:center}
+  #classSeatEditor>.card-head h2{font-size:16px}
+  #classSeatEditor>.card-head{align-items:center}
+  #classSeatEditor:not(.hidden){grid-template-rows:auto auto minmax(0,auto) auto auto 1fr}
+  #appShell .roll-mode #checkinSeatBoard .seat-row,#appShell #seatEditorBoard .seat-editor-row{min-width:calc(100% - 1px)}
+  #classSeatEditor .classroom-stage{grid-row:4;justify-self:center;width:55%}
+  #classSeatEditor .seat-editor-bulk-actions{order:2;flex-wrap:wrap}
+  #classSeatEditor .seat-editor-bulk-filters{display:flex;flex-wrap:wrap;gap:5px}
+  #classSeatEditor .seat-editor-filter{padding:6px;font-size:12px}
+  #seatEditorArrangeSelected{width:100%}
   #classSeatEditor .seat-editor-student-list{grid-template-columns:minmax(0,1fr);max-height:400px}
   #classSeatEditor :is(.seat-editor-toolbar,.classroom-stage,.seat-editor-board,.seat-editor-unassigned){grid-column:1;min-width:0;margin:0}
   #seatEditorBoard{overflow:auto;max-height:610px;padding:10px;background:#f6f9fd;border-radius:10px}
-  #seatEditorBoard .seat-editor-cell{min-height:64px;padding:6px;border-radius:8px}
+  #seatEditorBoard .seat-editor-cell{min-height:55px;padding:4px 6px;border-radius:8px;position:relative;gap:0}
+  #seatEditorBoard .seat-editor-cell strong{text-align:center;font-size:14px}
+  #seatEditorBoard .seat-editor-cell span:not(.seat-no){display:none}
+  #seatEditorBoard .occupied:after{content:'⠿';position:absolute;right:6px;top:3px;color:#91a6c6}
+  #seatEditorBoard .seat-editor-cell.bulk-chosen{border-color:var(--blue);background:#e8f1ff}
+  #seatEditorBoard .bulk-chosen:after{content:'✓';color:var(--blue)}
   #seatEditorBoard .occupied:not(.selected,.adjusted,.drag-over){background:white;border-color:#cddaea}
 }
+/* Shared room geometry keeps each physical row intact at any class size. */
+.seat-row-end,#viewDirection{display:none}
+.roll-mode #viewDirection{display:inline-block;color:var(--blue)}
+#appShell .roll-mode #checkinSeatBoard,#appShell #seatEditorBoard{display:flex;flex-direction:column;gap:12px;background-color:#f6f9fd;background-image:linear-gradient(#e9eff755 1px,transparent 1px),linear-gradient(90deg,#e9eff755 1px,transparent 1px);background-size:24px 24px;padding:18px 12px;overflow:auto}
+#appShell .roll-mode #checkinSeatBoard.from-front,#appShell #seatEditorBoard{flex-direction:column-reverse;justify-content:safe flex-end}
+#appShell .roll-mode #checkinSeatBoard .seat-row,#appShell #seatEditorBoard .seat-editor-row{display:grid;grid-template-columns:40px minmax(max-content,1fr) 40px;align-items:center;gap:6px;flex:none;padding:0;border:0;background:none}
+#appShell :is(.roll-mode,#seatEditorBoard) :is(.seat-row-label,.seat-row-end){display:block;text-align:center;font-size:12px;color:var(--muted);padding:0}
+#appShell .roll-mode #checkinSeatBoard .seat-row-cells,#appShell #seatEditorBoard .seat-editor-row-cells{display:grid;width:100%;min-width:max-content;grid-template-columns:repeat(var(--seat-columns),minmax(66px,1fr));gap:6px}
+#appShell .roll-mode #checkinSeatBoard .seat-cell,#appShell #seatEditorBoard .seat-editor-cell{height:54px;min-height:54px;position:relative;overflow:visible;margin-top:6px;padding:4px 6px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:1px;box-shadow:0 -6px 0 -2px #b8cce3}
+#appShell .roll-mode #checkinSeatBoard .signed{background:white;box-shadow:0 -6px 0 -2px #7cc7b0}
+#appShell .roll-mode #checkinSeatBoard .seat-cell::before{content:attr(data-number);text-align:left;font:12px monospace}
+#appShell .roll-mode #checkinSeatBoard .seat-cell::after{content:attr(data-roll-name);display:block;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:600;font-size:14px;color:var(--ink)}
+#appShell .roll-mode #checkinSeatBoard .empty::after{content:'空位';color:#8a99ae}
+#appShell .roll-mode #checkinSeatBoard .seat-cell strong{display:none}
+#appShell .roll-mode #checkinSeatBoard .focused{background:var(--blue);color:white}
+#appShell .roll-mode #checkinSeatBoard .focused::after{color:white}
+#appShell .roll-mode #checkinSeatBoard .checkin-stage{flex:none;width:45%;text-align:center;margin:5px auto}
+#appShell #seatEditorBoard .seat-editor-cell span:not(.seat-no){display:none}
+#appShell #seatEditorBoard .seat-editor-cell strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+#seatConfig summary,.sample-history summary{cursor:pointer;color:var(--blue);font-size:14px}
+#seatSearch{width:100%}
+#appShell .sample-history summary{display:block}
+#appShell #sampleChecklist .angle-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border-radius:9px}
+#sampleChecklist img{width:100%;height:76px;object-fit:cover;border-radius:6px}
+#sampleChecklist .angle-chip:not(:has(img))::before{content:'＋';font-size:23px;color:#8299b8}
+#sampleChecklist .done:not(:has(img))::before{content:'✓';color:#138365}
+#appShell #faceComparePreview,.reference-photo img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#f4f7fb;border-radius:10px}
+.reference-photo img[hidden],.reference-photo:has(img:not([hidden])) span{display:none}
+.reference-photo,#faceComparePreviewWrap{width:100%;aspect-ratio:36/35;min-width:0;display:grid;place-items:center;border-radius:10px;overflow:hidden;color:var(--muted);background:var(--wash)}
+#faceComparePreviewWrap img,.reference-photo img{position:absolute;inset:0}
+.reference-photo{position:relative}
+#faceCompareRemove{position:absolute;bottom:12px;right:12px;z-index:1}
+#appShell .face-compare-layout:has(#faceComparePreviewWrap:not(.hidden)) .face-compare-upload{display:none}
+#appShell .face-compare-match{overflow-wrap:anywhere;min-width:0}
+@media(min-width:1025px){
+  #appShell .roll-mode .checkin-dashboard{grid-template-columns:minmax(0,2.11fr) minmax(310px,1fr)}
+  #appShell #page-students .capture-workbench{gap:12px;margin-top:10px}
+  #page-students #enrollmentWorkbench>.card-head p,#samplePanelMeta{display:none}
+  #appShell #page-students .enroll-video-wrap{aspect-ratio:auto;height:clamp(220px,40vh,390px)}
+  #appShell #page-students .capture-status{margin:6px 0;padding:5px 10px;font-size:12px}
+  #appShell #page-students .capture-status.neutral{display:none}
+  #appShell #samplePanel{display:grid;grid-template-columns:1fr auto;gap:8px 12px;overflow:visible}
+  #samplePanel .sample-panel-head{padding:0;border:0;align-items:center}
+  #samplePanel .sample-student{margin:0;padding:4px 12px;gap:8px}
+  #samplePanel .sample-student>div{display:flex;align-items:center;gap:8px}
+  #samplePanel :is(.sample-section,.sample-controls){grid-column:1/-1;margin:0}
+  #samplePanel .sample-controls{padding:0;border:none}
+  #sampleChecklist .angle-chip{min-height:98px}
+  #appShell .face-compare-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.82fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;gap:14px 32px;padding:26px;background:white;border:1px solid var(--line);border-radius:12px}
+  #appShell .face-compare-layout>.card,#faceCompareResult:not(.hidden),.compare-reference{display:contents}
+  .face-compare-layout .card-head{grid-area:1/1;margin:0}
+  .face-compare-layout .card-head :is(p,.mode-pill){display:none}
+  #appShell .face-compare-layout :is(.face-compare-upload,#faceComparePreviewWrap){grid-area:2/1;margin:0;aspect-ratio:36/35;width:100%;min-height:0}
+  #appShell .face-compare-camera-actions{grid-area:3/1;margin:0}
+  #appShell .face-compare-camera-actions button{width:100%}
+  .face-compare-result-card>h2{grid-area:1/2;text-align:center}
+  #faceCompareEmpty{grid-area:2/2/3/4;min-height:0}
+  .compare-reference h3{grid-area:1/3;margin:0;font-size:18px}
+  .reference-photo{grid-area:2/3}
+  #faceCompareBestMatch{grid-area:3/3/5/4;margin:0}
+  #appShell .face-compare-score{grid-area:2/2;justify-content:center;margin:0;padding:0 0 70px;min-width:0}
+  #scoreGauge{grid-area:2/2;align-self:end;margin:0 0 65px}
+  .face-compare-threshold{grid-area:2/2;align-self:end;margin:0}
+  #appShell #faceCompareRun{grid-area:3/2;margin:0;align-self:start}
+  #faceCompareMeta{grid-area:4/2;margin:0;text-align:center}
+  .face-compare-privacy{grid-area:5/1/6/4;margin:0}
+}
+@media(max-width:1024px){#appShell .face-compare-layout{grid-template-columns:minmax(0,1fr)}.reference-photo,#faceComparePreviewWrap{max-height:360px}.seat-editor-row-cells{min-width:0}}
 @media(max-width:1180px){.topbar .checkin-topbar-context{flex-wrap:wrap}.checkin-dashboard{gap:14px}.roll-mode .checkin-right-card{grid-row:1}}
 @media(max-width:900px){.view-switch{max-width:100%;overflow:auto}.account-menu{margin-left:auto}.sidebar .brand svg{display:none}.settings-index{flex-wrap:nowrap}.settings-index button{flex:none}.topbar .checkin-class-select{flex:1}.system-chart-card{overflow:auto}}
 @media(max-width:640px){#appShell .sidebar nav{display:flex;overflow-x:auto}#appShell .sidebar .nav{flex:0 0 65px}}

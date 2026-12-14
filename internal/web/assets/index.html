@@ -298,12 +298,12 @@
                 </div>
               </div>
 
-              <div class="sample-section">
-                <div class="sample-section-title">已录入样本 <span id="sampleCount">0</span></div>
+              <details class="sample-section sample-history">
+                <summary class="sample-section-title">已录入样本 <span id="sampleCount">0</span> · 查看明细</summary>
                 <div class="sample-card-list" id="samplesList">
-                  <div class="sample-empty">还未选择学生。首次录入可直接在左侧拍照；已有学生可从下方列表进入样本管理。</div>
+                  <div class="sample-empty">请先从学生列表选择学生。</div>
                 </div>
-              </div>
+              </details>
 
               <div class="sample-controls hidden" id="sampleControls">
                 <input id="sampleAngle" type="hidden" value="正面">
@@ -426,7 +426,7 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>上传照片进行比对</h2>
+                <h2>待比对照片</h2>
                 <p class="muted compact">选择一张包含单个人脸的照片，与当前人脸库逐一比对。</p>
               </div>
               <span class="mode-pill">人脸比对</span>
@@ -465,7 +465,10 @@
                 <span>当前系统匹配阈值</span>
                 <strong id="faceCompareThreshold">--</strong>
               </div>
-              <div class="face-compare-match" id="faceCompareBestMatch"></div>
+              <div class="compare-reference"><h3>最相似的学生</h3>
+                <div class="reference-photo"><img id="referenceImage" hidden alt="本次会话采集的正面样本"><span>暂无可展示的样本原图</span></div>
+                <div class="face-compare-match" id="faceCompareBestMatch"></div>
+              </div>
               <p id="faceCompareMeta" class="muted compact face-compare-meta"></p>
             </div>
           </div>
@@ -498,6 +501,7 @@
               <button id="closeSeatEditor" type="button">关闭编排</button>
             </div>
 
+            <details id="seatConfig" data-admin-only><summary>班级设置</summary>
             <form id="seatEditorSettingsForm" class="seat-editor-settings" data-admin-only>
               <label>班级名称<input id="seatEditorName" maxlength="40" required></label>
               <label>排数<input id="seatEditorRows" type="number" min="1" max="20" required></label>
@@ -507,11 +511,14 @@
               <button class="primary" type="submit">保存班级设置</button>
             </form>
 
+            </details>
             <div class="seat-editor-toolbar">
               <button id="seatEditorClearSeat" type="button" disabled>清空所选学生座位</button>
               <span id="seatEditorSelection">尚未选择学生</span>
             </div>
             <div class="seat-editor-bulk-panel">
+              <h2>批量编排</h2>
+              <input id="seatSearch" type="search" placeholder="搜索学生姓名或学号" aria-label="搜索编排学生">
               <div class="seat-editor-bulk-filters">
                 <button class="seat-editor-filter active" type="button" data-seat-student-filter="all">全部学生 <strong data-seat-student-count="all">0</strong></button>
                 <button class="seat-editor-filter" type="button" data-seat-student-filter="assigned">已编排 <strong data-seat-student-count="assigned">0</strong></button>

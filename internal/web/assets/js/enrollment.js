@@ -207,6 +207,7 @@ async function captureEnrollment() {
       }
       const studentID = supplementStudent.id;
       const angle = $('#sampleAngle').value;
+      window.faceSignUI?.remember(studentID, angle, blob);
       setEnrollmentStatus('样本录入成功', `${supplementStudent.name} 的“${angle}”样本已经保存。`, 'success');
       toast('多角度人脸样本已补充');
       cancelSupplementMode(false);
@@ -302,6 +303,7 @@ $('#studentInfoForm').addEventListener('submit', async e => {
 
   try {
     const created = await api('/api/enrollment/create', {method: 'POST', body: fd});
+    window.faceSignUI?.remember(created.student?.id, '正面', pendingEnrollmentBlob);
     pendingEnrollmentBlob = null;
     closeModal('studentModal');
     setEnrollmentStatus('首次录入完成', '学生资料与正面人脸样本已经保存。', 'success');

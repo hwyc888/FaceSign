@@ -168,6 +168,13 @@ function renderSampleChecklist(samples) {
       esc(status) + '</small></button>';
   }).join('');
   $$('[data-sample-angle]').forEach(button => {
+    const url = window.faceSignUI?.preview(samplesStudent?.id, button.dataset.sampleAngle);
+    if (url && button.classList.contains('done')) {
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = '本次会话采集的' + button.dataset.sampleAngle + '样本';
+      button.prepend(image);
+    }
     button.onclick = () => startSupplementAngle(button.dataset.sampleAngle);
   });
 }
@@ -205,13 +212,13 @@ async function startSupplementAngle(angle) {
 function renderSamplePanelEmpty() {
   samplesStudent = null;
   $('#samplePanelTitle').textContent = '人脸样本';
-  $('#samplePanelMeta').textContent = '选择下方学生即可在这里查看和补充样本。';
+  $('#samplePanelMeta').textContent = '从学生列表选择学生，查看或补充样本。';
   $('#sampleStudentCard').classList.add('hidden');
   $('#clearSampleSelection').classList.add('hidden');
   $('#sampleControls').classList.add('hidden');
   $('#sampleCount').textContent = '0';
   renderSampleChecklist([]);
-  $('#samplesList').innerHTML = '<div class="sample-empty">还未选择学生。首次录入可直接在左侧拍照；已有学生可从下方列表进入样本管理。</div>';
+  $('#samplesList').innerHTML = '<div class="sample-empty">请先选择学生。</div>';
 }
 
 async function openSamplesPanel(studentID, options = {}) {
@@ -223,6 +230,9 @@ async function openSamplesPanel(studentID, options = {}) {
   }
 
   samplesStudent = student;
+  $('#samplesList').replaceChildren();
+  $('#sampleCount').textContent = '…';
+  $('#sampleChecklist').replaceChildren();
   $('#samplePanelTitle').textContent = '学生人脸样本';
   $('#samplePanelMeta').textContent = '可直接查看完成角度、删除单个样本或继续补充。';
   $('#sampleStudentName').textContent = student.name;
@@ -234,6 +244,7 @@ async function openSamplesPanel(studentID, options = {}) {
 
   try {
     const samples = await api(`/api/students/${student.id}/faces`);
+    if (samplesStudent !== student) return;
     $('#sampleCount').textContent = String(samples.length);
     renderSampleChecklist(samples);
     $('#samplesList').innerHTML = samples.map(sample => `
@@ -252,6 +263,7 @@ async function openSamplesPanel(studentID, options = {}) {
         try {
           await api(`/api/students/${student.id}/faces/${button.dataset.deleteSample}`, {method: 'DELETE'});
           await loadStudents();
+          window.faceSignUI?.clearPreviews();
           await openSamplesPanel(student.id, {scroll: false});
         } catch (e) {
           toast(e.message);

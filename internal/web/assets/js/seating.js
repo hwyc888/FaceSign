@@ -185,7 +185,7 @@ function renderCheckinSeatBoard(board) {
       const student = bySeat.get(seatNo);
       if (!student) {
         const emptyLabel = `${seatNo}号 · 空座位`;
-        cells.push(`<div class="seat-cell empty" data-seat-status="empty" title="${emptyLabel}" aria-label="${emptyLabel}"><strong>–</strong></div>`);
+        cells.push(`<div class="seat-cell empty" data-seat-status="empty" data-number="${String(seatNo).padStart(2,'0')}" title="${emptyLabel}" aria-label="${emptyLabel}"><strong>–</strong></div>`);
         continue;
       }
       const state = student.status || (student.signed ? 'signed' : 'waiting');
@@ -194,11 +194,12 @@ function renderCheckinSeatBoard(board) {
       const cellText = state === 'waiting' || state === 'absent'
         ? String(student.name || seatNo)
         : String(seatNo).padStart(2, '0');
-      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" data-roll-seat="${seatNo}" data-roll-name="${esc(student.name || '')}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
+      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" data-number="${String(seatNo).padStart(2,'0')}" data-roll-seat="${seatNo}" data-roll-name="${esc(student.name || '')}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>
       <div class="seat-row-cells">${cells.join('')}</div>
+      <div class="seat-row-end" aria-hidden="true">第${row + 1}排</div>
     </div>`);
   }
 

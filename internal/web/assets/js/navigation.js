@@ -75,6 +75,9 @@ async function showPage(name, options = {}) {
     await loadClasses();
     if (!options.skipSeatEditorReload && Number(window.classSeatEditorID || 0) > 0 && !$('#classSeatEditor').classList.contains('hidden')) {
       await reloadClassSeatEditor();
+    } else if (!options.skipSeatEditorReload && $('#page-seating').classList.contains('active') && classesCache.length) {
+      const current = classesCache.find(item => item.name === $('#checkinSeatClass').value);
+      await openClassSeatEditor((current || classesCache[0]).id, {scroll: false});
     }
   }
   if (name === 'attendance') loadAttendance();
@@ -90,7 +93,7 @@ async function showPage(name, options = {}) {
         typeof loadRecognitionDebugThresholds === 'function') {
       await loadRecognitionDebugThresholds();
     }
-    refreshLocalCameraDevices(false).catch(() => {});
+    // Host USB enumeration is requested explicitly from camera management.
   }
   if (name === 'status') startStatusRefresh();
 }

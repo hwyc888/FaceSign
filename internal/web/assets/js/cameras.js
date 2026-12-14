@@ -851,4 +851,3 @@ $('#cameraForm').addEventListener('submit', async event => {
 
 resetCameraForm();
 renderBrowserCameraDeviceOptions('user');
-refreshLocalCameraDevices(false).catch(error => console.warn('host USB camera enumeration failed', error));
