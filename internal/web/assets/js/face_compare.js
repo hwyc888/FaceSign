@@ -246,12 +246,20 @@ function renderFaceCompareResult(result) {
   decision.classList.toggle('face-compare-negative', !result.matched);
 
   const reference = $('#referenceImage');
-  const url = result.matched && best && ['正面','左侧','右侧','轻微抬头','轻微低头','其他']
-    .map(angle => window.faceSignUI?.preview(best.student.id, angle)).find(Boolean);
-  $('#referenceHint').textContent = !result.matched ? '未匹配到学生' : '库中仅有特征值，请在学生管理补采照片后于本次会话查看';
-  if (url) reference.src = url;
-  else reference.removeAttribute('src');
-  reference.hidden = !url;
+  const hint = $('#referenceHint');
+  reference.hidden = true;
+  reference.removeAttribute('src');
+  hint.textContent = result.matched ? '正在读取命中样本…' : '未匹配到学生';
+  if (result.matched && best?.sample_id) {
+    const url = originalURL(best.student.id, best.sample_id);
+    reference.onload = () => { if (reference.getAttribute('src') === url) reference.hidden = false; };
+    reference.onerror = () => {
+      if (reference.getAttribute('src') !== url) return;
+      reference.hidden = true;
+      hint.textContent = '命中样本未留存原照或照片无法读取。请在学生管理中查看原照记录。';
+    };
+    reference.src = url;
+  } else if (result.matched) hint.textContent = '未提供样本编号，请检查服务端版本。';
   const bestMatch = $('#faceCompareBestMatch');
   if (!best) {
     bestMatch.innerHTML = '<p class="muted">当前人脸库暂无可用于比对的样本。</p>';

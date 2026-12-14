@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -82,14 +83,16 @@ func (s *Server) createEnrollment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	student, sample, err := s.store.CreateStudentWithFaceVersion(
+	original, err := enrollmentOriginal(r)
+	if err != nil { writeError(w, http.StatusBadRequest, err); return }
+	student, sample, err := s.store.CreateStudentWithPhoto(
 		r.Context(),
 		r.FormValue("student_no"),
 		r.FormValue("name"),
 		className,
 		r.FormValue("label"),
 		s.engine.ModelVersion(),
-		face.Encode(feature),
+		face.Encode(feature), original,
 	)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, friendlyStudentError(err))
@@ -101,6 +104,14 @@ func (s *Server) createEnrollment(w http.ResponseWriter, r *http.Request) {
 		"student": student,
 		"sample":  sample,
 	})
+}
+
+func enrollmentOriginal(r *http.Request) ([]byte, error) {
+	if r.PostFormValue("keep_original") != "1" || !authUser(r).IsAdmin { return nil, nil }
+	file, _, err := r.FormFile("file")
+	if err != nil { return nil, err }
+	defer file.Close()
+	return io.ReadAll(file)
 }
 
 func (s *Server) addFaceSample(w http.ResponseWriter, r *http.Request, studentID int64) {
@@ -133,7 +144,9 @@ func (s *Server) addFaceSample(w http.ResponseWriter, r *http.Request, studentID
 		return
 	}
 
-	sample, err := s.store.AddFaceSampleWithVersion(r.Context(), studentID, r.FormValue("label"), s.engine.ModelVersion(), face.Encode(feature))
+	original, err := enrollmentOriginal(r)
+	if err != nil { writeError(w, http.StatusBadRequest, err); return }
+	sample, err := s.store.AddFaceSampleWithPhoto(r.Context(), studentID, r.FormValue("label"), s.engine.ModelVersion(), face.Encode(feature), original)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

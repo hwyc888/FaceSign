@@ -71,6 +71,41 @@
 #appShell .enroll-video-wrap .camera-realtime-status{bottom:5px;flex-wrap:nowrap;overflow:auto;max-width:100%}
 #appShell .enroll-video-wrap .camera-stat{white-space:nowrap}
 #referenceHint{max-width:22em;line-height:1.8;text-align:center;padding:18px}
+#appShell .student-directory .student-row td:first-child{display:flex;align-items:center}
+#appShell .student-toggle{flex:1;min-width:0;gap:7px;padding-inline:6px}
+#appShell .view-original{background:transparent;border:none;padding:8px 4px;font-size:13px;color:var(--blue);white-space:nowrap}
+.retain-photo{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+#originalDialog{width:min(700px,94vw);max-height:88dvh;border:0;padding:0 20px 20px;border-radius:14px;color:#14233d}
+#originalDialog::backdrop{background:#101b3080}
+#originalDialog .card-head{position:sticky;top:0;background:white;padding:12px 0;z-index:1}
+#originalPhotos figure{margin:10px 0 18px;padding:14px;background:#f4f7fb;border-radius:8px}
+#originalPhotos img{display:block;max-width:100%;max-height:58vh;margin:10px auto 0;object-fit:contain}
+#originalPhotos p{color:#60718b}
+#appShell #enrollmentWorkbench>.card-head{flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+#enrollmentWorkbench .retain-photo{margin-left:auto}
+#appShell #enrollFaceGuide{height:min(78cqh,86cqw);border-radius:44%;outline-offset:1px}
+#appShell .enroll-video-wrap .camera-realtime-status{top:auto;bottom:6px;max-width:calc(100% - 20px)}
+#appShell .enroll-video-wrap:not(:hover):not(:focus-within) .camera-realtime-status{opacity:0}
+#appShell #samplePanel .sample-controls p{font-size:12px}
+#appShell #samplePanel .sample-section-title{margin-bottom:6px}
+@media(min-width:1025px){
+  #appShell #enrollmentWorkbench .capture-toolbar{grid-template-columns:minmax(0,1fr) minmax(176px,auto) minmax(0,1fr);align-items:center;margin-top:4px;gap:12px}
+  #enrollCameraName{grid-area:1/1;justify-self:start}
+  #toggleEnrollCamera{grid-area:1/3;justify-self:end}
+  #captureEnrollment{grid-area:1/2;min-width:180px}
+  #cancelSupplement{grid-area:2/2}
+  #appShell .capture-toolbar .camera-active-name{max-width:100%;background:none;padding:0;color:#138365;font-size:14px}
+  #appShell #samplePanel{border-top:1px solid var(--line);padding-top:14px}
+  #appShell #samplePanel .sample-section:not(.sample-history)>.sample-section-title{display:none}
+  #appShell #sampleChecklist .angle-chip{padding:0;border:0;background:transparent;opacity:1;gap:5px}
+  #appShell #sampleChecklist .angle-chip img,#appShell #sampleChecklist .angle-chip:not(:has(img))::before{display:grid;place-items:center;width:100%;height:clamp(70px,11vh,110px);border-radius:9px;background:#f5f8fc;border:1px dashed #bccae0}
+  #appShell #sampleChecklist .angle-chip img{border:none;object-fit:cover}
+  #appShell #sampleChecklist .angle-chip:hover:not(:disabled){color:var(--blue)}
+  #appShell #sampleChecklist .angle-chip small{font-size:11px}
+  #appShell #sampleChecklist .angle-chip.pending small{display:none}
+  #appShell #enrollmentWorkbench>.card-head h2{margin:0}
+  #appShell #page-students #enrollmentWorkbench{padding-block:16px}
+}
 .settings-index{display:flex;gap:5px;overflow:auto;padding:10px;margin-bottom:14px}
 .settings-index button[aria-pressed=true]{color:var(--blue);background:#edf3ff;font-weight:650}
 #page-settings .settings-secondary-card{margin-top:0}
@@ -246,7 +281,8 @@
   #appShell .roll-mode .checkin-dashboard{grid-template-columns:minmax(0,2.11fr) minmax(310px,1fr)}
   #appShell #page-students .capture-workbench{gap:12px;margin-top:10px}
   #page-students #enrollmentWorkbench>.card-head p,#samplePanelMeta{display:none}
-  #appShell #page-students .enroll-video-wrap{aspect-ratio:auto;height:clamp(220px,40vh,390px)}
+  #appShell #page-students .enroll-video-wrap{aspect-ratio:2.08;height:auto;min-height:300px;max-height:49vh;width:100%;border-radius:10px}
+  #appShell #page-students .enroll-video-wrap :is(video,img){object-fit:contain;width:100%;height:100%}
   #appShell #page-students .capture-status{margin:6px 0;padding:5px 10px;font-size:12px}
   #appShell #page-students .capture-status.neutral{display:none}
   #appShell #samplePanel{display:grid;grid-template-columns:1fr auto;gap:8px 12px;overflow:visible}

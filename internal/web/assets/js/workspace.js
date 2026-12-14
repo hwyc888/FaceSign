@@ -184,7 +184,11 @@ window.faceSignUI = (() => {
   function preview(id, angle) { return previews.get(`${id}:${angle}`); }
   window.addEventListener('pagehide', () => clearPreviews());
   new MutationObserver(() => {
-    if ($('#appShell').classList.contains('hidden')) clearPreviews();
+    if ($('#appShell').classList.contains('hidden')) {
+      clearPreviews();
+      $('#originalDialog').close();
+      $('#keepCapture').checked = $('#keepImport').checked = false;
+    }
   }).observe($('#appShell'), {attributes:true, attributeFilter:['class']});
   const board = $('#checkinSeatBoard');
   const flip = button('讲台视角', () => {

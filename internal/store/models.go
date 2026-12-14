@@ -33,6 +33,7 @@ type FaceSample struct {
 }
 
 type FaceSampleInfo struct {
+	HasOriginal bool `json:"has_original,omitempty"`
 	ID           int64  `json:"id"`
 	StudentID    int64  `json:"student_id"`
 	Label        string `json:"label"`

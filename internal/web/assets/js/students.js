@@ -17,7 +17,7 @@ async function loadStudents() {
           <span><strong>${esc(s.name)}</strong><small>${esc(s.student_no)}</small></span>
           <span class="seat-summary">${s.seat_no ? Number(s.seat_no) + ' 号座位' : '未编排'}</span>
           <span>${s.face_count ? Number(s.face_count) + ' 个样本' : '未录入'}</span>
-        </button></td>
+        </button>${currentUser?.is_admin ? `<button type="button" class="view-original" data-original="${s.id}" aria-label="查看${esc(s.name)}的录入原照">原照</button>` : ''}</td>
         <td><select class="table-class-select" data-student-class="${s.id}" ${hasPermission('can_edit_students') ? '' : 'disabled'}>${classOptionsHTML(s.class_name, false)}</select></td>
         <td><input class="seat-number-input" data-student-seat="${s.id}" type="number" min="0" value="${s.seat_no || ''}" placeholder="未编排" ${hasPermission('can_arrange_seats') ? '' : 'disabled'}></td>
         <td>
@@ -30,6 +30,9 @@ async function loadStudents() {
       </tr>
     `).join('') || '<tr><td colspan="6">暂无学生</td></tr>';
 
+    $$('#studentsBody [data-original]').forEach(button => {
+      button.onclick = () => showOriginalPhotos(Number(button.dataset.original));
+    });
     $$('#studentsBody .student-toggle').forEach(toggle => {
       toggle.onclick = () => {
         const open = toggle.getAttribute('aria-expanded') !== 'true';
@@ -161,6 +164,29 @@ $('#studentEditForm').addEventListener('submit', async event => {
   }
 });
 
+function originalURL(studentID, sampleID) {
+  return `/api/students/${Number(studentID)}/faces/${Number(sampleID)}/original`;
+}
+
+async function showOriginalPhotos(studentID) {
+  const student = studentsCache.find(s => Number(s.id) === studentID);
+  if (!student || !currentUser?.is_admin) return;
+  const dialog = $('#originalDialog');
+  const photos = $('#originalPhotos');
+  const loading = document.createElement('p');
+  loading.textContent = '正在读取样本…';
+  photos.replaceChildren(loading);
+  $('#originalTitle').textContent = `${student.name} · 录入原照`;
+  dialog.onclose = () => photos.replaceChildren();
+  dialog.showModal();
+  try {
+    const samples = await api(`/api/students/${studentID}/faces`);
+    if (!loading.isConnected || !dialog.open) return;
+    if (!samples.length) { loading.textContent = '该学生尚未录入样本。'; return; }
+    photos.innerHTML = samples.map(s => `<figure><figcaption>${esc(s.label || '补充')} · ${esc(s.created_at)}</figcaption>${s.has_original ? `<img loading="lazy" alt="录入原照" src="${originalURL(studentID,s.id)}">` : '<p>该样本仅保存了特征值，暂无原照。</p>'}</figure>`).join('');
+  } catch (error) { loading.textContent = error.message; }
+}
+
 function renderSampleChecklist(samples) {
   const expected = ['正面', '左侧', '右侧', '轻微抬头', '轻微低头', '其他'];
   const counts = new Map();
@@ -179,11 +205,13 @@ function renderSampleChecklist(samples) {
       esc(status) + '</small></button>';
   }).join('');
   $$('[data-sample-angle]').forEach(button => {
-    const url = window.faceSignUI?.preview(samplesStudent?.id, button.dataset.sampleAngle);
+    const saved = samples.find(s => s.label === button.dataset.sampleAngle && s.has_original);
+    const url = saved && currentUser?.is_admin ? originalURL(samplesStudent.id, saved.id) : window.faceSignUI?.preview(samplesStudent?.id, button.dataset.sampleAngle);
     if (url && button.classList.contains('done')) {
       const image = document.createElement('img');
       image.src = url;
-      image.alt = '本次会话采集的' + button.dataset.sampleAngle + '样本';
+      image.alt = button.dataset.sampleAngle + '样本';
+      image.onerror = () => image.remove();
       button.prepend(image);
     }
     button.onclick = () => startSupplementAngle(button.dataset.sampleAngle);

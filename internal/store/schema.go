@@ -177,6 +177,9 @@ func (s *Store) init(ctx context.Context) error {
 	if err := s.migrateFaceSamples(ctx); err != nil {
 		return err
 	}
+	if err := s.ensureColumn(ctx, "face_samples", "original_photo", "BLOB"); err != nil {
+		return err
+	}
 	if err := s.ensureColumn(ctx, "face_samples", "model_version", "TEXT NOT NULL DEFAULT 'sface-v1'"); err != nil {
 		return err
 	}

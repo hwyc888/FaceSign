@@ -9,6 +9,7 @@ import (
 )
 
 type faceCompareCandidate struct {
+	SampleID int64 `json:"sample_id,omitempty"`
 	Student    store.Student `json:"student"`
 	Similarity float64       `json:"similarity"`
 	SampleCount int          `json:"sample_count"`
@@ -51,6 +52,7 @@ func (s *Server) faceCompare(w http.ResponseWriter, r *http.Request) {
 		score := face.Similarity(feature, sample.Feature)
 		if score > candidate.Similarity {
 			candidate.Similarity = score
+			candidate.SampleID = sample.SampleID
 		}
 	}
 	ranked := make([]faceCompareCandidate, 0, len(byStudent))

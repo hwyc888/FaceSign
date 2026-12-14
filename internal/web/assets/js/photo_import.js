@@ -234,6 +234,7 @@ $('#analyzePhotoImport').addEventListener('click', async function() {
   try {
     await loadClasses();
     const fd = new FormData();
+    if ($('#keepImport').checked) fd.append('keep_original', '1');
     if (zipFiles.length === 1) {
       fd.append('file', zipFiles[0], zipFiles[0].name);
     } else {

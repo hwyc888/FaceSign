@@ -187,6 +187,21 @@ func (s *Server) studentAction(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if len(parts) == 4 && parts[1] == "faces" && parts[3] == "original" && r.Method == http.MethodGet {
+		if !requireAdmin(w, r) { return }
+		sampleID, err := strconv.ParseInt(parts[2], 10, 64)
+		if err != nil || sampleID <= 0 { http.NotFound(w, r); return }
+		data, err := s.store.FaceOriginal(r.Context(), studentID, sampleID)
+		if err != nil || len(data) == 0 { http.NotFound(w,r); return }
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		kind := http.DetectContentType(data)
+		if !strings.HasPrefix(kind, "image/") { kind = "application/octet-stream" }
+		w.Header().Set("Content-Type", kind)
+		_, _ = w.Write(data)
+		return
+	}
 	if len(parts) == 3 && parts[1] == "faces" && r.Method == http.MethodDelete {
 		if !requirePermission(w, r, authUser(r).CanResampleFaces, "没有删除或重新采样人脸的权限") {
 			return

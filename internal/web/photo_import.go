@@ -60,6 +60,7 @@ type photoImportItem struct {
 	Reason             string
 	Feature            []float32
 	Thumbnail          []byte
+	Original           []byte `json:"-"`
 	Existing           *store.Student
 	MatchedByStudentNo bool
 	Similarity         float64
@@ -253,6 +254,8 @@ func (s *Server) photoImportAnalyze(w http.ResponseWriter, r *http.Request) {
 	ignored := 0
 	processed := 0
 	packageFeatures := make([]*photoImportItem, 0)
+	keep := r.PostFormValue("keep_original") == "1" && authUser(r).IsAdmin
+	var retained int64
 
 	for _, source := range sources {
 		if strings.HasPrefix(strings.ReplaceAll(source.Name, "\\", "/"), "__MACOSX/") {
@@ -406,6 +409,11 @@ func (s *Server) photoImportAnalyze(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		if keep {
+			retained += int64(len(data))
+			if retained > maxPhotoImportArchive { writeError(w, http.StatusBadRequest, errors.New("请分批导入，原照总量不能超过 256 MB")); return }
+			item.Original = data
+		}
 		session.Items = append(session.Items, item)
 		processed++
 	}
@@ -614,7 +622,7 @@ func (s *Server) photoImportCommit(w http.ResponseWriter, r *http.Request, sessi
 					results = append(results, map[string]any{"id": item.ID, "status": "skipped", "message": "与该学生已有样本几乎完全相同，无需重复保存"})
 					continue
 				}
-				if _, err := s.store.AddFaceSampleWithVersion(r.Context(), existingBatchStudent.ID, angle, s.engine.ModelVersion(), face.Encode(item.Feature)); err != nil {
+				if _, err := s.store.AddFaceSampleWithVersion(r.Context(), existingBatchStudent.ID, angle, s.engine.ModelVersion(), face.Encode(item.Feature), item.Original); err != nil {
 					failed++
 					results = append(results, map[string]any{"id": item.ID, "status": "failed", "message": err.Error()})
 					continue
@@ -642,7 +650,7 @@ func (s *Server) photoImportCommit(w http.ResponseWriter, r *http.Request, sessi
 				continue
 			}
 			student, _, err := s.store.CreateStudentWithFaceVersion(
-				r.Context(), studentNo, name, className, angle, s.engine.ModelVersion(), face.Encode(item.Feature),
+				r.Context(), studentNo, name, className, angle, s.engine.ModelVersion(), face.Encode(item.Feature), item.Original,
 			)
 			if err != nil {
 				failed++
@@ -737,7 +745,7 @@ func (s *Server) photoImportCommit(w http.ResponseWriter, r *http.Request, sessi
 					continue
 				}
 			}
-			if _, err := s.store.AddFaceSampleWithVersion(r.Context(), targetID, angle, s.engine.ModelVersion(), face.Encode(item.Feature)); err != nil {
+			if _, err := s.store.AddFaceSampleWithVersion(r.Context(), targetID, angle, s.engine.ModelVersion(), face.Encode(item.Feature), item.Original); err != nil {
 				failed++
 				results = append(results, map[string]any{"id": item.ID, "status": "failed", "message": err.Error()})
 				continue
@@ -755,6 +763,7 @@ func (s *Server) photoImportCommit(w http.ResponseWriter, r *http.Request, sessi
 		}
 	}
 
+	for _, item := range session.Items { if item.Committed { item.Original = nil } }
 	if imported > 0 {
 		s.refreshFaceCacheAfterMutation(r.Context())
 	}

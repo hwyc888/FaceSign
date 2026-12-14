@@ -195,6 +195,7 @@ async function captureEnrollment() {
       const fd = new FormData();
       fd.append('file', blob, 'face.jpg');
       fd.append('label', $('#sampleAngle').value);
+      if ($('#keepCapture').checked) fd.append('keep_original', '1');
       try {
         await api(`/api/students/${supplementStudent.id}/faces`, {method: 'POST', body: fd});
       } catch (e) {
@@ -296,6 +297,7 @@ $('#studentInfoForm').addEventListener('submit', async e => {
 
   const fd = new FormData();
   fd.append('file', pendingEnrollmentBlob, 'face.jpg');
+  if ($('#keepCapture').checked) fd.append('keep_original', '1');
   fd.append('student_no', $('#modalStudentNo').value);
   fd.append('name', $('#modalStudentName').value);
   fd.append('class_name', $('#modalClassName').value);

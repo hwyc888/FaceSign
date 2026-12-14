@@ -231,6 +231,7 @@
               <h2>人脸采集工作台</h2>
               <p class="muted compact">拍照后自动查重，可为同一学生补充多角度样本。</p>
             </div>
+            <label class="retain-photo" data-admin-only><input type="checkbox" id="keepCapture"> 已获授权，保存录入原照</label>
             <div class="mode-pill" id="enrollMode">首次录入</div>
           </div>
 
@@ -317,6 +318,7 @@
           <div class="card-head">
             <div>
               <h2>批量照片导入</h2>
+              <label class="retain-photo" data-admin-only><input type="checkbox" id="keepImport"> 已获授权，保存本批原照（仅管理员可查看）</label>
               <p class="muted compact">可直接多选 JPG、PNG 等图片，也可上传一个 ZIP 照片包。系统先做人脸质量检查、重复比对和预览，确认后才写入数据库。建议文件名使用“学号_姓名.jpg”。</p>
             </div>
             <span class="mode-pill">支持六种人脸角度</span>
@@ -466,7 +468,7 @@
                 <strong id="faceCompareThreshold">--</strong>
               </div>
               <div class="compare-reference"><h3>最相似的学生</h3>
-                <div class="reference-photo"><img id="referenceImage" hidden alt="本次会话采集的学生样本"><span id="referenceHint">暂无可用的样本照片</span></div>
+                <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><span id="referenceHint">暂无可用的样本照片</span></div>
                 <div class="face-compare-match" id="faceCompareBestMatch"></div>
               </div>
               <p id="faceCompareMeta" class="muted compact face-compare-meta"></p>
@@ -1306,6 +1308,10 @@
 
   <audio id="cameraAudioPlayer" autoplay playsinline hidden></audio>
   <div class="toast" id="toast"></div>
+  <dialog id="originalDialog" aria-labelledby="originalTitle">
+    <div class="card-head"><h2 id="originalTitle">录入原照</h2><form method="dialog"><button>关闭</button></form></div>
+    <div id="originalPhotos"></div>
+  </dialog>
   <script src="/js/core.js"></script>
   <script src="/js/navigation.js"></script>
   <script src="/js/camera.js"></script>

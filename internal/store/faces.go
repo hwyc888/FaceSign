@@ -17,7 +17,13 @@ func (s *Store) AddFaceSample(ctx context.Context, studentID int64, label string
 	return s.AddFaceSampleWithVersion(ctx, studentID, label, "arcface-r50-w600k-v1", embedding)
 }
 
-func (s *Store) AddFaceSampleWithVersion(ctx context.Context, studentID int64, label, modelVersion string, embedding []byte) (FaceSampleInfo, error) {
+func (s *Store) AddFaceSampleWithVersion(ctx context.Context, studentID int64, label, modelVersion string, embedding []byte, photos ...[]byte) (FaceSampleInfo, error) {
+	var original []byte
+	if len(photos)>0 { original=photos[0] }
+	return s.AddFaceSampleWithPhoto(ctx, studentID, label, modelVersion, embedding, original)
+}
+
+func (s *Store) AddFaceSampleWithPhoto(ctx context.Context, studentID int64, label, modelVersion string, embedding, original []byte) (FaceSampleInfo, error) {
 	if studentID <= 0 {
 		return FaceSampleInfo{}, errors.New("invalid student id")
 	}
@@ -31,8 +37,8 @@ func (s *Store) AddFaceSampleWithVersion(ctx context.Context, studentID int64, l
 	}
 	now := time.Now()
 	result, err := s.db.ExecContext(ctx,
-		"INSERT INTO face_samples(student_id,embedding,label,model_version,created_at) VALUES(?,?,?,?,?)",
-		studentID, embedding, label, modelVersion, now.Unix(),
+		"INSERT INTO face_samples(student_id,embedding,label,model_version,created_at,original_photo) VALUES(?,?,?,?,?,?)",
+		studentID, embedding, label, modelVersion, now.Unix(), original,
 	)
 	if err != nil {
 		return FaceSampleInfo{}, err
@@ -95,7 +101,7 @@ func (s *Store) ListFaceSamples(ctx context.Context) ([]FaceSample, error) {
 
 func (s *Store) ListStudentFaceSamples(ctx context.Context, studentID int64) ([]FaceSampleInfo, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT id,student_id,label,created_at FROM face_samples WHERE student_id=? ORDER BY created_at DESC,id DESC",
+		"SELECT id,student_id,label,created_at,original_photo IS NOT NULL FROM face_samples WHERE student_id=? ORDER BY created_at DESC,id DESC",
 		studentID,
 	)
 	if err != nil {
@@ -106,13 +112,19 @@ func (s *Store) ListStudentFaceSamples(ctx context.Context, studentID int64) ([]
 	for rows.Next() {
 		var info FaceSampleInfo
 		var createdAt int64
-		if err := rows.Scan(&info.ID, &info.StudentID, &info.Label, &createdAt); err != nil {
+		if err := rows.Scan(&info.ID, &info.StudentID, &info.Label, &createdAt, &info.HasOriginal); err != nil {
 			return nil, err
 		}
 		info.CreatedAt = time.Unix(createdAt, 0).Format("2006-01-02 15:04:05")
 		out = append(out, info)
 	}
 	return out, rows.Err()
+}
+
+func (s *Store) FaceOriginal(ctx context.Context, studentID, sampleID int64) ([]byte, error) {
+	var data []byte
+	err := s.db.QueryRowContext(ctx, "SELECT original_photo FROM face_samples WHERE student_id=? AND id=? AND original_photo IS NOT NULL", studentID, sampleID).Scan(&data)
+	return data, err
 }
 
 func (s *Store) DeleteFaceSample(ctx context.Context, studentID, sampleID int64) error {

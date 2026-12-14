@@ -34,7 +34,13 @@ func (s *Store) CreateStudentWithFace(ctx context.Context, studentNo, name, clas
 	return s.CreateStudentWithFaceVersion(ctx, studentNo, name, className, label, "arcface-r50-w600k-v1", embedding)
 }
 
-func (s *Store) CreateStudentWithFaceVersion(ctx context.Context, studentNo, name, className, label, modelVersion string, embedding []byte) (Student, FaceSampleInfo, error) {
+func (s *Store) CreateStudentWithFaceVersion(ctx context.Context, studentNo, name, className, label, modelVersion string, embedding []byte, photos ...[]byte) (Student, FaceSampleInfo, error) {
+	var original []byte
+	if len(photos)>0 { original=photos[0] }
+	return s.CreateStudentWithPhoto(ctx, studentNo, name, className, label, modelVersion, embedding, original)
+}
+
+func (s *Store) CreateStudentWithPhoto(ctx context.Context, studentNo, name, className, label, modelVersion string, embedding, original []byte) (Student, FaceSampleInfo, error) {
 	studentNo = strings.TrimSpace(studentNo)
 	name = strings.TrimSpace(name)
 	className = strings.TrimSpace(className)
@@ -69,8 +75,8 @@ func (s *Store) CreateStudentWithFaceVersion(ctx context.Context, studentNo, nam
 		return Student{}, FaceSampleInfo{}, err
 	}
 	sampleResult, err := tx.ExecContext(ctx,
-		"INSERT INTO face_samples(student_id,embedding,label,model_version,created_at) VALUES(?,?,?,?,?)",
-		studentID, embedding, label, modelVersion, now.Unix(),
+		"INSERT INTO face_samples(student_id,embedding,label,model_version,created_at,original_photo) VALUES(?,?,?,?,?,?)",
+		studentID, embedding, label, modelVersion, now.Unix(), original,
 	)
 	if err != nil {
 		return Student{}, FaceSampleInfo{}, fmt.Errorf("create face sample: %w", err)
