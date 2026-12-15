@@ -5,6 +5,8 @@ let faceCompareCameraConfig = null;
 let faceCompareCameraGeneration = 0;
 let faceCompareCameraImageWaitCancel = null;
 
+$('#chooseComparePhoto').onclick = () => $('#faceCompareFile').click();
+
 function setFaceComparePhoto(blob) {
   faceCompareBlob = blob || null;
   const preview = $('#faceComparePreview');
@@ -23,8 +25,20 @@ function setFaceComparePhoto(blob) {
   }
   $('#faceCompareRun').disabled = !faceCompareBlob;
   $('#faceCompareFile').value = '';
-  $('#faceCompareResult').classList.add('hidden');
-  $('#faceCompareEmpty').classList.remove('hidden');
+  $('#chooseComparePhoto').textContent = blob ? '更换照片' : '选择照片';
+  $('#compareFileName').textContent = blob ? (blob.name || '摄像头拍照') : '尚未选择照片';
+  $('#compareFileInfo').textContent = blob ? `${(blob.size / 1024 / 1024).toFixed(2)} MB · 等待比对` : '请上传或拍摄单人照片';
+  $('#faceCompareRun').textContent = '开始人脸库比对';
+  $('#faceCompareBestScore').textContent = '—';
+  $('#faceCompareDecision').textContent = blob ? '等待开始比对' : '等待上传照片';
+  $('#faceCompareDecision').className = '';
+  $('#scoreGauge').style.removeProperty('--score');
+  $('#referenceImage').hidden = true;
+  $('#referenceImage').removeAttribute('src');
+  $('#referenceHint').textContent = '等待比对结果';
+  $('#faceCompareBestMatch').textContent = '姓名：—　学号：—';
+  $('#faceCompareMeta').textContent = '班级：—';
+  $('#faceCompareMeta').removeAttribute('title');
 }
 
 function resetFaceComparePage() {
@@ -232,12 +246,11 @@ function renderFaceCompareResult(result) {
   const best = result.best;
   const gauge = document.getElementById('scoreGauge');
   if (gauge) {
-    gauge.hidden = !best;
+    gauge.classList.add('has-threshold');
     gauge.style.setProperty('--score', Math.max(0, Math.min(100, Number(best?.similarity || 0) * 100)) + '%');
     gauge.style.setProperty('--threshold', (threshold * 100) + '%');
   }
-  $('#faceCompareEmpty').classList.add('hidden');
-  $('#faceCompareResult').classList.remove('hidden');
+  $('#compareFileInfo').textContent = `检测到 ${Number(result.face_count || 0)} 张人脸 · 已完成比对`;
   $('#faceCompareThreshold').textContent = (threshold * 100).toFixed(1) + '%';
   $('#faceCompareBestScore').textContent = best ? (Number(best.similarity) * 100).toFixed(1) + '%' : '--';
   const decision = $('#faceCompareDecision');
@@ -264,13 +277,11 @@ function renderFaceCompareResult(result) {
   if (!best) {
     bestMatch.innerHTML = '<p class="muted">当前人脸库暂无可用于比对的样本。</p>';
   } else {
-    bestMatch.innerHTML = '<strong>' + esc(best.student.name) + '</strong>' +
-      '<span>学号：' + esc(best.student.student_no) + '</span>' +
-      '<span>班级：' + esc(best.student.class_name || '-') + '</span>' +
-      '<span>该学生样本数：' + Number(best.sample_count || 0) + '</span>';
+    bestMatch.textContent = `${best.student.name}　·　${best.student.student_no}`;
   }
 
-  $('#faceCompareMeta').textContent = '人脸库学生：' + Number(result.library_students || 0) + ' 人';
+  $('#faceCompareMeta').title = '人脸库学生：' + Number(result.library_students || 0) + ' 人';
+  $('#faceCompareMeta').textContent = best ? `${best.student.class_name || '未分班'}　/　${best.student.seat_no ? best.student.seat_no + ' 号座位' : '未编排'}　·　${Number(best.sample_count || 0)} 个样本` : '暂无可比对样本';
 }
 
 $('#faceCompareOpenCamera').addEventListener('click', openFaceCompareCamera);
@@ -295,8 +306,10 @@ $('#faceCompareRun').addEventListener('click', async () => {
   } catch (error) {
     toast(error.message || '人脸比对失败');
   } finally {
-    button.disabled = !faceCompareBlob;
-    button.textContent = '开始人脸库比对';
+    if (faceCompareBlob === submittedPhoto) {
+      button.disabled = false;
+      button.textContent = '重新比对人脸库';
+    }
   }
 });
 

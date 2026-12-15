@@ -424,17 +424,17 @@
       </section>
 
       <section class="page face-compare-page" id="page-face-compare" data-admin-only>
-        <div class="grid two face-compare-layout">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>待比对照片</h2>
-                <p class="muted compact">选择一张包含单个人脸的照片，与当前人脸库逐一比对。</p>
-              </div>
-              <span class="mode-pill">人脸比对</span>
-            </div>
+        <div class="card compare-desk">
+          <header class="compare-header">
+            <h2>照片比对</h2><span>单人照片 · JPG / PNG，最大 8 MB</span>
+            <input id="faceCompareFile" type="file" accept="image/jpeg,image/png" hidden>
+            <button id="chooseComparePhoto" type="button">选择照片</button>
+            <button id="faceCompareOpenCamera" type="button">摄像头拍照</button>
+          </header>
+          <div class="compare-columns">
+          <div class="compare-source">
+            <h3>待比对照片</h3>
             <label class="face-compare-upload" for="faceCompareFile">
-              <input id="faceCompareFile" type="file" accept="image/jpeg,image/png">
               <span class="face-compare-upload-icon">＋</span>
               <strong>选择一张照片</strong>
               <small>支持 JPG、PNG，最大 8 MB</small>
@@ -443,41 +443,30 @@
               <img id="faceComparePreview" alt="待比对的人脸照片">
               <button type="button" id="faceCompareRemove" class="small">移除照片</button>
             </div>
-            <div class="face-compare-camera-actions">
-              <button id="faceCompareOpenCamera" type="button">打开摄像头拍照</button>
-            </div>
-            <button id="faceCompareRun" class="primary block face-compare-submit" type="button" disabled>开始人脸库比对</button>
-            <p class="muted face-compare-privacy">照片只在本次请求中用于提取特征和相似度计算，不会新增到人脸库，也不会保存上传照片。</p>
+            <strong id="compareFileName">尚未选择照片</strong>
+            <p id="compareFileInfo">请上传或拍摄单人照片</p>
           </div>
-          <div class="card face-compare-result-card">
-            <h2>比对结果</h2>
-            <div id="faceCompareEmpty" class="face-compare-empty">
-              <span>◎</span>
-              <strong>等待照片</strong>
-              <small>上传或拍摄照片后，点击开始比对。</small>
-            </div>
-            <div id="faceCompareResult" class="hidden">
-              <div class="face-compare-score">
-                <span>最高相似度</span>
-                <strong id="faceCompareBestScore">--</strong>
-                <span id="faceCompareDecision" class="mode-pill">--</span>
-              </div>
-              <div id="scoreGauge" aria-hidden="true"></div>
-              <div class="face-compare-threshold">
-                <span>当前系统匹配阈值</span>
-                <strong id="faceCompareThreshold">--</strong>
-              </div>
-              <div class="compare-reference"><h3>最相似的学生</h3>
-                <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><span id="referenceHint">暂无可用的样本照片</span></div>
-                <div class="face-compare-match" id="faceCompareBestMatch"></div>
-              </div>
-              <p id="faceCompareMeta" class="muted compact face-compare-meta"></p>
-            </div>
+          <div id="faceCompareResult" aria-live="polite">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5Q3 3 5 3H8M16 3H19Q21 3 21 5V8M21 16V19Q21 21 19 21H16M8 21H5Q3 21 3 19V16M8 9V10M16 9V10M8 14Q12 18 16 14"/></svg>
+            <span>相似度</span>
+            <strong id="faceCompareBestScore">—</strong>
+            <span id="faceCompareDecision">等待上传照片</span>
+            <div id="scoreGauge" aria-hidden="true"></div>
+            <div class="compare-scale"><span>0%</span><span>阈值 <strong id="faceCompareThreshold">—</strong></span><span>100%</span></div>
+            <button id="faceCompareRun" class="primary" type="button" disabled>开始人脸库比对</button>
           </div>
-        </div>
-        <div class="card face-compare-disclaimer">
-          <strong>结果说明</strong>
-          <p class="muted compact">相似度基于两张人脸提取的特征进行数值比较。达到当前阈值表示系统认为两张人脸可能属于同一人，不等于身份的绝对证明。本页面仅作静态照片比对，不执行活体检测，也不会触发签到。</p>
+          <div class="compare-reference"><h3>最相似的学生</h3>
+                <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><span id="referenceHint">等待比对结果</span></div>
+            <div id="faceCompareBestMatch">姓名：—　学号：—</div>
+            <p id="faceCompareMeta">班级：—</p>
+          </div>
+          </div>
+          <aside class="compare-notice">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L21 6V12Q21 19 12 22Q3 19 3 12V6Z M8 12L11 15L16 9"/></svg>
+            <strong>结果仅供人工核对</strong>
+            <p>达到阈值表示两张人脸可能属于同一人，不能作为身份的唯一证明。静态比对不执行活体检测，也不会触发签到。</p>
+            <p>上传照片仅用于本次比对，不保存照片或新增人脸样本。</p>
+          </aside>
         </div>
       </section>
 
