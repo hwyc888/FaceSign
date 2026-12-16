@@ -426,7 +426,7 @@
       <section class="page" id="page-attendance">
         <div class="card table-card">
           <div class="card-head attendance-head">
-            <h2>考勤记录</h2>
+            <div><h2>考勤记录</h2><p class="muted compact attendance-description">查看每日签到信息及全天每次识别的现场照片</p></div>
             <div class="attendance-filters">
               <label>日期<input id="attendanceDay" type="date"></label>
               <label>班级<select id="attendanceClassFilter"><option value="">全部班级</option></select></label>
@@ -438,7 +438,7 @@
           <p id="attendanceFilterSummary" class="muted compact attendance-filter-summary"></p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>首次签到</th><th>最近识别</th><th>识别次数</th><th>学号</th><th>姓名</th><th>班级</th><th>相似度</th><th>识别截图</th></tr></thead>
+              <thead><tr><th>首次签到</th><th>签到类型</th><th>最近识别</th><th>识别次数</th><th>学号</th><th>姓名</th><th>班级</th><th>相似度</th><th>识别截图</th></tr></thead>
               <tbody id="attendanceBody"></tbody>
             </table>
           </div>
@@ -1298,6 +1298,8 @@
       </div>
       <div class="face-compare-camera-modal-actions">
         <span>请确保画面中只有一张清晰正脸</span>
+        <button id="faceCompareRetry" type="button" hidden>重试</button>
+        <button id="faceCompareLocal" type="button" hidden>使用当前设备摄像头</button>
         <button id="faceCompareCapture" type="button" class="primary" disabled>拍摄当前画面</button>
       </div>
     </div>

@@ -31,7 +31,7 @@ window.faceSignUI = (() => {
     const path = icons[item.dataset.page || 'checkin'];
     if (path) item.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`);
   }
-  $('.sidebar nav').prepend(make('small','教学管理','nav-section'));
+  $('.sidebar nav').prepend(make('small','日常管理','nav-section'));
   $('.nav[data-page="settings"]').before(make('small','系统管理','nav-section'));
 
   const checkin = $('#page-checkin');

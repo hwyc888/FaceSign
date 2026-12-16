@@ -346,7 +346,7 @@ func (s *Server) verifyQR(w http.ResponseWriter, r *http.Request, q *qrSession) 
 	if q.done[student.ID] {
 		return nil
 	}
-	if _, _, err := s.store.MarkAttendanceForUser(r.Context(), q.owner, current, similarity, now); err != nil {
+	if _, _, err := s.store.MarkQRAttendanceForUser(r.Context(), q.owner, current, similarity, now); err != nil {
 		return errors.New("记录失败，请联系老师")
 	}
 	q.done[student.ID] = true

@@ -11,7 +11,7 @@ import (
 
 
 func (s *Store) MarkAttendance(ctx context.Context, student Student, similarity float64, now time.Time) (Attendance, bool, error) {
-	return s.markAttendance(ctx, 0, student, similarity, now)
+	return s.markAttendance(ctx, 0, student, similarity, now, "face")
 }
 
 // MarkAttendanceForUser creates or updates the daily attendance record owned
@@ -21,10 +21,17 @@ func (s *Store) MarkAttendanceForUser(ctx context.Context, ownerUserID int64, st
 	if ownerUserID <= 0 {
 		return Attendance{}, false, errors.New("invalid attendance owner")
 	}
-	return s.markAttendance(ctx, ownerUserID, student, similarity, now)
+	return s.markAttendance(ctx, ownerUserID, student, similarity, now, "face")
 }
 
-func (s *Store) markAttendance(ctx context.Context, ownerUserID int64, student Student, similarity float64, now time.Time) (Attendance, bool, error) {
+func (s *Store) MarkQRAttendanceForUser(ctx context.Context, ownerUserID int64, student Student, similarity float64, now time.Time) (Attendance, bool, error) {
+	if ownerUserID <= 0 {
+		return Attendance{}, false, errors.New("invalid attendance owner")
+	}
+	return s.markAttendance(ctx, ownerUserID, student, similarity, now, "qr")
+}
+
+func (s *Store) markAttendance(ctx context.Context, ownerUserID int64, student Student, similarity float64, now time.Time, source string) (Attendance, bool, error) {
 	if student.ID <= 0 {
 		return Attendance{}, false, errors.New("invalid attendance student")
 	}
@@ -47,8 +54,8 @@ func (s *Store) markAttendance(ctx context.Context, ownerUserID int64, student S
 	day := now.Format("2006-01-02")
 	nowUnix := now.Unix()
 	result, err := tx.ExecContext(ctx,
-		"INSERT OR IGNORE INTO attendance(student_id,owner_user_id,day,checked_at,last_seen_at,recognition_count,similarity) VALUES(?,?,?,?,?,?,?)",
-		student.ID, ownerUserID, day, nowUnix, nowUnix, 1, similarity,
+		"INSERT OR IGNORE INTO attendance(student_id,owner_user_id,day,checked_at,last_seen_at,recognition_count,similarity,checkin_type) VALUES(?,?,?,?,?,?,?,?)",
+		student.ID, ownerUserID, day, nowUnix, nowUnix, 1, similarity, source,
 	)
 	if err != nil {
 		return Attendance{}, false, err
@@ -60,8 +67,8 @@ func (s *Store) markAttendance(ctx context.Context, ownerUserID int64, student S
 	created := affected == 1
 	if !created {
 		if _, err := tx.ExecContext(ctx,
-			"UPDATE attendance SET last_seen_at=?,recognition_count=CASE WHEN recognition_count<1 THEN 2 ELSE recognition_count+1 END WHERE student_id=? AND day=? AND owner_user_id=?",
-			nowUnix, student.ID, day, ownerUserID,
+			"UPDATE attendance SET last_seen_at=?,recognition_count=CASE WHEN recognition_count<1 THEN 2 ELSE recognition_count+1 END,checkin_type=CASE WHEN checkin_type='' OR checkin_type=? THEN ? ELSE 'mixed' END WHERE student_id=? AND day=? AND owner_user_id=?",
+			nowUnix, source, source, student.ID, day, ownerUserID,
 		); err != nil {
 			return Attendance{}, false, err
 		}
@@ -73,12 +80,12 @@ func (s *Store) markAttendance(ctx context.Context, ownerUserID int64, student S
         SELECT a.id,s.id,s.student_no,s.name,s.class_name,a.day,a.checked_at,
                COALESCE(NULLIF(a.last_seen_at,0),a.checked_at),
                CASE WHEN a.recognition_count<1 THEN 1 ELSE a.recognition_count END,
-               a.similarity
+               a.similarity,a.checkin_type
         FROM attendance a JOIN students s ON s.id=a.student_id
         WHERE a.student_id=? AND a.day=? AND a.owner_user_id=?`, student.ID, day, ownerUserID,
 	).Scan(
 		&record.ID, &record.StudentID, &record.StudentNo, &record.Name, &record.ClassName,
-		&record.Day, &checkedAt, &lastSeenAt, &record.RecognitionCount, &record.Similarity,
+		&record.Day, &checkedAt, &lastSeenAt, &record.RecognitionCount, &record.Similarity, &record.CheckinType,
 	)
 	if err != nil {
 		return Attendance{}, false, err
@@ -111,7 +118,7 @@ func (s *Store) listAttendance(ctx context.Context, day string, ownerUserID *int
         SELECT a.id,s.id,s.student_no,s.name,s.class_name,a.day,a.checked_at,
                COALESCE(NULLIF(a.last_seen_at,0),a.checked_at),
                CASE WHEN a.recognition_count<1 THEN 1 ELSE a.recognition_count END,
-               a.similarity,
+               a.similarity,a.checkin_type,
                COUNT(snap.id)
         FROM attendance a JOIN students s ON s.id=a.student_id
         LEFT JOIN attendance_snapshots snap ON snap.attendance_id=a.id
@@ -135,7 +142,7 @@ func (s *Store) listAttendance(ctx context.Context, day string, ownerUserID *int
 		if err := rows.Scan(
 			&record.ID, &record.StudentID, &record.StudentNo, &record.Name, &record.ClassName,
 			&record.Day, &checkedAt, &lastSeenAt, &record.RecognitionCount, &record.Similarity,
-			&snapshotCount,
+			&record.CheckinType, &snapshotCount,
 		); err != nil {
 			return nil, err
 		}

@@ -42,6 +42,7 @@ type FaceSampleInfo struct {
 }
 
 type Attendance struct {
+	CheckinType      string  `json:"checkin_type"`
 	ID               int64   `json:"id"`
 	StudentID        int64   `json:"student_id"`
 	StudentNo        string  `json:"student_no"`

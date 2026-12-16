@@ -462,7 +462,7 @@ func TestAttendanceShowsFirstLatestAndRecognitionCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := string(htmlData)
-	for _, want := range []string{"首次签到", "最近识别", "识别次数"} {
+	for _, want := range []string{"首次签到", "签到类型", "最近识别", "识别次数"} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("attendance table missing %q", want)
 		}
@@ -473,7 +473,7 @@ func TestAttendanceShowsFirstLatestAndRecognitionCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	attendanceScript := string(attendanceData)
-	for _, want := range []string{"a.last_seen_at || a.checked_at", "a.recognition_count || 1", "colspan=\"8\""} {
+	for _, want := range []string{"a.last_seen_at || a.checked_at", "a.recognition_count || 1", "a.checkin_type", "扫码签到", "colspan=\"9\""} {
 		if !strings.Contains(attendanceScript, want) {
 			t.Fatalf("attendance list missing %q", want)
 		}

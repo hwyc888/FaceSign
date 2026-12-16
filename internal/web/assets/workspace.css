@@ -8,6 +8,14 @@
 #appShell :is(input:not([type=range],[type=checkbox],[type=radio]),select){border-radius:7px;border-color:var(--line)}
 #appShell .muted{color:var(--muted)}
 #appShell .table-wrap{min-width:0}
+#appShell:has(#page-attendance.active) #pageHint{display:none}
+.attendance-description{margin:5px 0 0;font-size:13px}
+.attendance-source{display:inline-block;white-space:nowrap;border-radius:6px;padding:4px 8px;color:#60718b;background:#f1f5f9;font-size:13px;font-weight:600}
+.attendance-source.face{background:#e9f8f1;color:#137457}
+.attendance-source.qr{background:#e9f1ff;color:#2057be}
+.attendance-source.mixed{background:#f1edfc;color:#6943a4}
+#faceCompareCameraModal [hidden]{display:none!important}
+#faceCompareCameraModal .face-compare-camera-modal-actions{flex-wrap:wrap}
 #appShell th{background:#f5f8fc;color:var(--muted);font-weight:500}
 #appShell tbody tr:hover,#appShell tr.chosen{background:#eff5ff}
 #appShell .search-miss,#appShell .inactive-panel,#appShell button[hidden],.nav-section,.sidebar svg,#rollList,#page-students:has(#photoImportCard.hidden) .import-link{display:none!important}

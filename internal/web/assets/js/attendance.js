@@ -45,6 +45,8 @@ function renderAttendanceRecords() {
   }
   $('#attendanceBody').innerHTML = items.map(a => {
     const count = Number(a.snapshot_count || 0);
+    const source = ['face','qr','mixed'].includes(a.checkin_type) ? a.checkin_type : 'unknown';
+    const label = {face:'人脸签到', qr:'扫码签到', mixed:'人脸＋扫码', unknown:'未记录'}[source];
     const snapshotAction = count > 0
       ? `<button type="button" class="small" data-view-attendance-snapshots="${Number(a.id)}"
           data-student-name="${esc(a.name)}" data-student-no="${esc(a.student_no)}"
@@ -53,6 +55,7 @@ function renderAttendanceRecords() {
     return `
       <tr>
         <td>${esc(a.checked_at)}</td>
+        <td data-label="签到类型"><span class="attendance-source ${source}">${label}</span></td>
         <td>${esc(a.last_seen_at || a.checked_at)}</td>
         <td>${Number(a.recognition_count || 1)} 次</td>
         <td>${esc(a.student_no)}</td>
@@ -62,7 +65,7 @@ function renderAttendanceRecords() {
         <td>${snapshotAction}</td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="8">' +
+  }).join('') || '<tr><td colspan="9">' +
     (attendanceItemsCache.length ? '没有符合当前筛选条件的考勤记录' : '暂无记录') +
     '</td></tr>';
 
