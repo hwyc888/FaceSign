@@ -6,6 +6,7 @@
   <title>FaceSign</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/qr.css">
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -94,6 +95,7 @@
             <div class="view-switch" role="group" aria-label="签到视图">
               <button type="button" data-view="camera" aria-pressed="true">实时识别</button>
               <button type="button" data-view="roll" aria-pressed="false">座位点名</button>
+              <button type="button" data-view="qr" aria-pressed="false">动态码签到</button>
             </div>
             <time class="checkin-clock" id="checkinClock" aria-label="当前时间">--:--:--</time>
           </div>
@@ -106,6 +108,29 @@
       </header>
 
       <section class="page active" id="page-checkin">
+        <div id="qrDesk" hidden>
+          <section class="card" id="qrStage">
+            <header><h2>动态二维码签到</h2><span id="qrState">待开始</span><button id="qrEdit">签到设置</button><button id="qrFull">全屏投放</button></header>
+            <div class="qr-paper"><h2 id="qrName">请选择班级</h2><p id="qrHint">扫码后在手机上完成人脸活体核验</p>
+              <div id="qrRing"><img id="qrCode" alt="本场签到二维码" hidden><strong id="qrBlank">请先设置签到时段</strong></div>
+            </div>
+            <footer><span><b id="qrSeconds">—</b> 秒后刷新</span><span id="qrPeriod"></span><button id="qrRotate" disabled>立即换码</button><button id="qrEnd" disabled>结束签到</button></footer>
+          </section>
+          <form id="qrSetup" class="card">
+            <header><h2>签到设置</h2><small>仅本场生效</small></header>
+            <label>签到班级<select name="class" required></select></label>
+            <label>签到日期<input type="date" name="day" required></label>
+            <header><strong>签到时段</strong><button type="button" id="qrDefaults">使用班级默认时间</button></header>
+            <div class="qr-times"><label>开始<input type="time" name="start" required></label><label>迟到<input type="time" name="late" required></label><label>截止<input type="time" name="end" required></label></div>
+            <div id="qrTimeline"></div><small id="qrDuration"></small>
+            <strong>二维码刷新间隔</strong><div class="view-switch" id="qrChoices"><button type="button" data-period="15">15 秒</button><button type="button" data-period="30" aria-pressed="true">30 秒</button><button type="button" data-period="60">60 秒</button><button type="button" data-period="0">自定义</button></div>
+            <input type="number" name="interval" min="10" max="300" value="30" required hidden aria-label="自定义刷新秒数">
+            <small>换码后旧码失效，已扫码者有 60 秒完成核验，不超过截止时间。</small>
+            <label class="qr-live"><input type="checkbox" name="live" checked> 扫码后进行活体检测</label>
+            <footer><button type="reset">取消</button><button class="primary" id="qrStart">保存并开始</button></footer>
+          </form>
+          <aside id="qrStats" hidden><div class="card"><header><h2>本场签到</h2><button id="qrHistory">考勤记录</button></header><p><b id="qrCount">0</b> <span id="qrTotal"></span><strong id="qrRate"></strong></p><progress id="qrProgress"></progress><p id="qrPending"></p><div id="qrRule"></div></div><div class="card"><header><h2>扫码动态</h2><small>最新在前</small></header><div id="qrRows"></div></div></aside>
+        </div>
         <div class="checkin-dashboard">
           <div class="checkin-main-column">
             <div class="card camera-card checkin-camera-card">
@@ -1320,6 +1345,7 @@
   <script src="/js/users.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/workspace.js"></script>
+  <script src="/js/qr.js"></script>
   <script src="/js/boot.js"></script>
 </body>
 </html>

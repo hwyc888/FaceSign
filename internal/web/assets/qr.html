@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>FaceSign · 手机签到</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#14233d;font:16px/1.6 system-ui,sans-serif}header{background:#101b30;color:white;font-weight:700;font-size:22px;padding:16px 22px}main{max-width:460px;margin:auto;padding:24px;text-align:center}video{background:#101b30;width:100%;max-height:48dvh;aspect-ratio:3/4;object-fit:cover;border-radius:18px;transform:scaleX(-1)}button{border:none;background:#2664eb;color:white;border-radius:9px;padding:14px;width:100%;font:inherit}button:disabled{opacity:.5}small{display:block;color:#60718b;margin:15px 0}h1{font-size:24px}</style></head>
+<body><header>FaceSign</header><main><h1>动态码签到</h1><video autoplay muted playsinline hidden></video><p role="status">正在检查二维码…</p><button disabled>打开前置摄像头</button><small>仅本人签到。点击后将采集三帧画面发送到学校服务器核验，不保存本次照片。</small></main>
+<script>
+const code=location.hash.slice(1),statusLine=document.querySelector('p'),video=document.querySelector('video'),button=document.querySelector('button');
+history.replaceState(null,'',location.pathname);
+let stream,ticket;
+function stop(){stream?.getTracks().forEach(track=>track.stop());video.srcObject=null;video.hidden=true;}
+window.addEventListener('pagehide',stop);
+async function send(headers,body){
+ const r=await fetch('/qr/scan',{method:'POST',credentials:'omit',headers,body});
+ if(!r.ok)throw Error((await r.text()).slice(0,90));return r.json();
+}
+async function init(){
+ if(!code||!window.isSecureContext||!navigator.mediaDevices){statusLine.textContent='请使用手机系统浏览器通过 HTTPS 重新扫码';return;}
+ try{const data=await send({'X-FaceSign-Code':code});ticket=data.ticket;
+ document.querySelector('h1').textContent=data.class;
+ statusLine.textContent=data.live?'请在 60 秒内完成人脸和活体核验':'请在 60 秒内完成人脸核验';button.disabled=false;
+ }catch(e){statusLine.textContent=e.message;}
+}
+button.onclick=async()=>{
+ button.disabled=true;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});video.hidden=false;video.srcObject=stream;await video.play();
+  statusLine.textContent='请单人正对镜头，保持自然';button.textContent='正在核验…';
+  const canvas=document.createElement('canvas'),form=new FormData();
+  for(let i=0;i<3;i++){
+   await new Promise(resolve=>setTimeout(resolve,i?360:1300));
+   const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+   canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob)throw Error('采集失败，请重新扫码');form.append('frame',blob,'frame.jpg');
+  }
+  stop();const result=await send({'X-FaceSign-Ticket':ticket},form);if(!result.ok)throw Error('请重新扫码');
+  statusLine.textContent='签到成功，可以关闭此页面。';button.hidden=true;
+ }catch(e){statusLine.textContent=e.name==='NotAllowedError'?'请允许访问摄像头并重新扫码':e.message;button.hidden=true;}finally{stop();}
+};init();
+</script></body></html>

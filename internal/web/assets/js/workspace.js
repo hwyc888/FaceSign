@@ -37,8 +37,9 @@ window.faceSignUI = (() => {
   const checkin = $('#page-checkin');
   let roster = [], rosterFilter = 'waiting', selected = '';
   function view(roll) {
+    window.qrMode?.(false);
     checkin.classList.toggle('roll-mode', roll);
-    $$('[data-view]').forEach(el => el.setAttribute('aria-pressed', (el.dataset.view === 'roll') === roll));
+    $$('[data-view]').forEach(el => el.setAttribute('aria-pressed', el.dataset.view === (roll ? 'roll' : 'camera')));
     $('#seatView').textContent = roll ? '返回实时识别' : '进入座位点名';
     window.dispatchEvent(new Event('resize'));
   }
