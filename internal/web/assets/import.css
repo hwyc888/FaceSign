@@ -1,0 +1,55 @@
+#photoImportCard{padding:22px 24px;scroll-margin-top:16px;container-type:inline-size}
+#photoImportCard .card-head,#photoImportCard .card-head>div,.import-options,.import-options label,.import-footer,.import-tools,#photoImportSummary,.import-action{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#photoImportCard .card-head{justify-content:space-between;flex-direction:row;padding-bottom:18px;border-bottom:1px solid var(--line)}
+#photoImportCard :is(h2,p){margin:0}
+#photoImportCard :is(input,select){min-width:0;max-width:100%}
+#photoImportCard :is(input:not([type=checkbox],[type=file]),select){width:100%;background:white;border:1px solid var(--line);height:40px;padding:0 10px;font-size:14px;color:var(--ink)}
+#photoImportCard input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;cursor:pointer}
+#importHelp,#importClear,#photoImportSummary button{border:none;background:transparent;box-shadow:none;color:var(--muted);font-size:14px;padding:7px 0}
+.import-source{display:grid;grid-template-columns:1.65fr 1.1fr 1fr .8fr;gap:18px;align-items:end;padding:22px 0}
+.import-source>label:not(#photoDrop),.import-tools label{display:grid;gap:8px;min-width:0;font-weight:600}
+#photoDrop{position:relative;display:grid;grid-template-columns:50px minmax(0,1fr);gap:5px 12px;padding:18px;align-self:stretch;grid-row:1/3;align-content:center;border:1px dashed #95b6f8;background:#f6f9ff;border-radius:10px;cursor:pointer;min-width:0}
+#photoDrop:is(.over,:focus-within,:hover){background:#e9f1ff;border-color:var(--blue)}
+#photoDrop svg{grid-row:1/4;align-self:center;color:var(--blue)}
+#photoDrop strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px}
+#photoDrop b{color:var(--blue)}
+#photoDrop small,#photoImportSummary small{color:var(--muted)}
+#photoDrop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#importFilesLabel{min-width:0}
+.import-options{grid-column:2/-1;gap:12px 32px;align-self:center}
+.import-options label{gap:8px;cursor:pointer;flex-wrap:nowrap}
+#analyzePhotoImport{min-height:40px}
+#photoImportPreview{margin-top:0;position:relative;border-top:1px solid var(--line)}
+#photoImportSummary{gap:24px;padding-right:205px;min-height:60px;border-bottom:1px solid var(--line)}
+#photoImportSummary button{height:60px;border-radius:0;font-weight:600}
+#photoImportSummary button[aria-pressed=true]{color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
+.import-bulk summary{position:absolute;right:0;top:19px;cursor:pointer;color:var(--ink)}
+.import-tools{align-items:end;padding-top:16px}.import-tools label{flex:1}
+#photoImportBody{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:20px 0}
+#photoImportBody.empty-filter:after{content:'当前分类没有照片';grid-column:1/-1;text-align:center;padding:30px;color:var(--muted)}
+#photoImportCard [hidden]{display:none!important}
+#photoImportBody article{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:0 13px 14px;min-width:0}
+#photoImportBody article:has([data-pick]:checked){border-color:#82acff}
+.import-shot{position:relative;display:grid;place-items:center;margin:0 -13px;aspect-ratio:1.82;background:var(--wash);color:var(--muted)}
+#photoImportBody .zoom-shot{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;border-radius:0;cursor:zoom-in;background:#edf2fa}
+.zoom-shot img{display:block;width:100%;height:100%;object-fit:contain}
+.import-shot small{position:absolute;bottom:0;inset-inline:0;padding:7px 12px;background:#101b30c9;color:white;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;pointer-events:none}
+.import-shot input{position:absolute;top:12px;left:12px;outline:3px solid white;border-radius:3px}
+.import-info{display:grid;gap:3px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.import-info strong,[data-state=done] .import-info{font-size:14px;color:#138365}
+[data-state=existing] .import-info strong{color:var(--blue)}
+[data-state=excluded] .import-info strong{color:#b44234}
+.import-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px}
+.import-fields:has(select){grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+#photoImportBody .import-fields input:disabled{border:none;padding:0;color:var(--ink);opacity:1;font-weight:600}
+.import-action,.retry-file{margin-top:auto}
+.import-action{flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:12px;white-space:nowrap;color:var(--muted)}
+.import-action select{flex:1}
+.import-footer{border-top:1px solid var(--line);padding:14px 0;background:white;position:sticky;bottom:0;z-index:2}
+#importClear{margin-left:auto}#commitPhotoImport{min-height:44px;padding:8px 24px}
+#importDialog{width:min(520px,92vw);border:none;border-radius:12px;padding:22px;color:var(--ink);line-height:1.7}
+#importDialog form{text-align:right}#importDialog::backdrop{background:#0d1d3880}#importZoom{width:100%;max-height:65vh;object-fit:contain}
+@container(max-width:1050px){#photoImportBody{grid-template-columns:repeat(3,minmax(0,1fr))}.import-source{grid-template-columns:1fr 1fr auto}#photoDrop{grid-column:1/-1;grid-row:auto}.import-options{grid-column:1/-1}}
+@container(max-width:800px){#photoImportBody{grid-template-columns:repeat(2,minmax(0,1fr))}#photoImportSummary{padding:0;gap:14px}.import-bulk summary{position:static;margin-top:14px}.import-tools label{flex-basis:55%}}
+@container(max-width:540px){#photoImportBody,.import-source{grid-template-columns:minmax(0,1fr)}.import-footer{position:static}.import-footer strong{width:100%}#importClear{margin:0}#commitPhotoImport{flex:1}#photoImportSummary{gap:12px}#photoImportSummary button{height:40px;font-size:13px}#photoDrop{padding:12px;grid-template-columns:36px minmax(0,1fr)}#photoDrop svg{width:32px}.import-options label{font-size:13px}.import-tools label{flex-basis:100%}}
+@media(max-width:640px){#photoImportCard{padding:14px}}

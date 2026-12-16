@@ -91,6 +91,60 @@ function importSelector(name, id) {
   return '[' + name + '="' + id + '"]';
 }
 
+let importFilter = 'all';
+const dropZone = $('#photoDrop');
+const filePicker = $('#photoImportFile');
+const importDialog = $('#importDialog');
+function showImportDialog(url) {
+  $('#importRules').hidden = Boolean(url);
+  $('#importZoom').hidden = !url;
+  if (url) $('#importZoom').src = url;
+  importDialog.showModal();
+}
+$('#importHelp').onclick = () => showImportDialog();
+filePicker.onchange = () => {
+  const files = filePicker.files;
+  $('#importFilesLabel').textContent = files.length > 1 ? `已选 ${files.length} 个文件` : files[0]?.name || '拖放照片或 ZIP 到这里';
+};
+dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('over'); };
+dropZone.ondragleave = () => dropZone.classList.remove('over');
+dropZone.ondrop = e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  if (e.dataTransfer.files.length && !filePicker.disabled) {
+    filePicker.files = e.dataTransfer.files;
+    filePicker.onchange();
+  }
+};
+$('#photoImportBody').onclick = e => {
+  const zoom = e.target.closest('.zoom-shot');
+  if (zoom) showImportDialog(zoom.querySelector('img').src);
+  if (e.target.closest('.retry-file')) filePicker.click();
+};
+$('#importClear').onclick = async () => {
+  if (!await showConfirmDialog('清空本批照片和未提交的编辑？已入库的学生不受影响。',{title:'清空列表',confirmText:'清空'})) return;
+  photoImportItems = [];
+  photoImportSessionID = '';
+  filePicker.value = '';
+  filePicker.onchange();
+  $('#photoImportBody').replaceChildren();
+  $('#photoImportPreview').classList.add('hidden');
+};
+$('#photoImportSummary').onclick = e => {
+  if (!e.target.dataset.filter) return;
+  importFilter = e.target.dataset.filter;
+  refreshCards();
+};
+function refreshCards() {
+  $$('[data-import-row]').forEach(card => card.hidden = importFilter !== 'all' && card.dataset.state !== importFilter);
+  $$('#photoImportSummary button').forEach(el => el.setAttribute('aria-pressed',el.dataset.filter === importFilter));
+  const checked = Array.from($$('[data-pick]:checked:not(:disabled)'));
+  const added = checked.filter(el => el.closest('article').dataset.state === 'ready').length;
+  $('#importSelected').textContent = `已选择 ${checked.length} 张 · 新建 ${added} 张，补充 ${checked.length-added} 张`;
+  $('#commitPhotoImport').textContent = `确认导入 ${checked.length} 张`;
+  $('#commitPhotoImport').disabled = !checked.length;
+  renderPhotoImportEmptyState();
+}
+
 function renderPhotoImportSummary() {
   const readyCount = photoImportItems.filter(function(item) {
     return item.status === 'ready' && !item.committed;
@@ -98,19 +152,15 @@ function renderPhotoImportSummary() {
   const existingCount = photoImportItems.filter(function(item) {
     return item.status === 'existing' && !item.committed;
   }).length;
-  $('#photoImportSummary').innerHTML = [
-    '<span class="import-summary-chip">共分析 ' + photoImportAnalyzedCount + ' 张</span>',
-    '<span class="import-summary-chip good">待新建 ' + readyCount + '</span>',
-    '<span class="import-summary-chip warn">可补充已有 ' + existingCount + '</span>',
-    '<span class="import-summary-chip bad">已排除/跳过 ' + photoImportSkippedCount + '</span>',
-    photoImportIgnoredFiles ? '<span class="import-summary-chip">忽略非图片 ' + photoImportIgnoredFiles + '</span>' : ''
-  ].join('');
+  const counts = [['all','全部',photoImportAnalyzedCount],['ready','待新建',readyCount],['existing','可补充',existingCount],['excluded','已排除/跳过',photoImportSkippedCount]];
+  $('#photoImportSummary').innerHTML = counts.map(([key,label,count]) => `<button type="button" data-filter="${key}" aria-pressed="${key === importFilter}">${label} ${count}</button>`).join('') + (photoImportIgnoredFiles ? `<small>忽略非图片 ${photoImportIgnoredFiles}</small>` : '');
+  refreshCards();
 }
 
 function renderPhotoImportEmptyState() {
   const body = $('#photoImportBody');
-  if (!body || photoImportItems.length) return;
-  body.innerHTML = '<tr class="photo-import-empty"><td colspan="8" class="muted">没有可处理的照片。不合格、重复或已跳过的照片已自动排除。</td></tr>';
+  if (!body) return;
+  body.classList.toggle('empty-filter', !body.querySelector('article:not([hidden])'));
 }
 
 function renderPhotoImportPreview(data) {
@@ -125,11 +175,10 @@ function renderPhotoImportPreview(data) {
   photoImportSkippedCount = allItems.length - photoImportItems.length;
   photoImportIgnoredFiles = Number(data.ignored_files || 0);
   renderPhotoImportClassOptions();
-  renderPhotoImportSummary();
-
+  importFilter = 'all';
+  const allowed = new Set(photoImportItems);
   const body = $('#photoImportBody');
-  if (photoImportItems.length) {
-    body.innerHTML = photoImportItems.map(function(item) {
+  body.innerHTML = allItems.map(function(item) {
       const meta = photoImportStatusMeta(item);
       const matched = item.existing
         ? '<span>匹配：' + esc(item.existing.name) + ' · ' + (Number(item.similarity || 0) * 100).toFixed(1) + '%</span>'
@@ -139,32 +188,36 @@ function renderPhotoImportPreview(data) {
         ? '<span>' + esc(item.reason) + '</span>'
         : '<span>' + esc(item.quality_note || '') + '</span>';
       const editable = item.status === 'ready';
-      const thumb = item.thumbnail_url
-        ? '<img class="photo-thumb" src="' + esc(item.thumbnail_url) + '" alt="">'
-        : '<div class="photo-thumb"></div>';
-      return '<tr data-import-row="' + item.id + '">' +
-        '<td>' + thumb + '</td>' +
-        '<td><div class="photo-import-file-name">' + esc(item.file_name) + '</div><span class="badge ' + (item.quality === '优' ? 'yes' : 'no') + '">' + esc(item.quality || '-') + '</span></td>' +
-        '<td><input data-import-no="' + item.id + '" value="' + esc(item.student_no || '') + '" ' + (editable ? '' : 'disabled') + ' placeholder="学号"></td>' +
-        '<td><input data-import-name="' + item.id + '" value="' + esc(item.name || '') + '" ' + (editable ? '' : 'disabled') + ' placeholder="姓名"></td>' +
-        '<td>' + photoImportClassSelect(item) + '</td>' +
-        '<td>' + photoImportAngleSelect(item) + '</td>' +
-        '<td><div class="import-status ' + meta.tone + '"><strong>' + meta.label + '</strong>' + matched + duplicate + reason + '</div></td>' +
-        '<td><select data-import-action="' + item.id + '">' + photoImportActionOptions(item) + '</select></td>' +
-        '</tr>';
+      const enabled = allowed.has(item);
+      const id = Number(item.id);
+      return `<article data-import-row="${id}" data-state="${enabled ? item.status : 'excluded'}">
+        <div class="import-shot">${item.thumbnail_url ? `<button class="zoom-shot" type="button" aria-label="放大预览"><img loading="lazy" src="${esc(item.thumbnail_url)}" alt="照片预览"></button>` : '<span>暂无缩略图</span>'}
+          <small>${esc(item.file_name)}</small>
+          ${enabled ? `<input type="checkbox" aria-label="选择此照片" data-pick="${id}" ${editable?'checked':''}>` : ''}</div>
+        <div class="import-info"><strong>${enabled ? (editable?'质检通过 · 可新建':meta.label) : '已排除'}</strong>${matched}${duplicate}${reason}</div>
+        ${enabled ? `<div class="import-fields"><input aria-label="姓名" data-import-name="${id}" value="${esc(item.name || '')}" placeholder="姓名"><input aria-label="学号" data-import-no="${id}" value="${esc(item.student_no || '')}" placeholder="学号"></div>
+        <div class="import-fields">${photoImportClassSelect(item)}${photoImportAngleSelect(item)}</div>
+        <label class="import-action">处理方式<select data-import-action="${id}">${photoImportActionOptions(item)}</select></label>` : '<button type="button" class="retry-file">重新选择文件</button>'}
+      </article>`;
     }).join('');
-  } else {
-    renderPhotoImportEmptyState();
-  }
+  body.querySelectorAll('[data-pick]').forEach(box => box.onchange = () => {
+    const row = box.closest('article');
+    row.querySelector('select[data-import-action]').value = box.checked ? (row.dataset.state === 'ready' ? 'new' : 'supplement') : 'skip';
+    updatePhotoImportRowState(Number(box.dataset.pick));
+    refreshCards();
+  });
 
   $$('[data-import-action]').forEach(function(select) {
     select.onchange = function() {
+      select.closest('article').querySelector('[data-pick]').checked = select.value !== 'skip';
       updatePhotoImportRowState(Number(select.dataset.importAction), true);
+      refreshCards();
     };
   });
   photoImportItems.forEach(function(item) {
     updatePhotoImportRowState(item.id);
   });
+  renderPhotoImportSummary();
   $('#photoImportPreview').classList.remove('hidden');
 }
 
@@ -177,9 +230,11 @@ function removePhotoImportItem(id) {
   photoImportItems = removePhotoImportItemFromList(photoImportItems, id);
   photoImportSkippedCount++;
   const row = $(importSelector('data-import-row', id));
-  if (row && typeof row.remove === 'function') row.remove();
-  renderPhotoImportSummary();
-  renderPhotoImportEmptyState();
+  if (row) {
+    row.dataset.state = 'excluded';
+    row.querySelectorAll('input,select').forEach(el => el.disabled = true);
+    row.querySelector('.import-info').textContent = '已跳过';
+  }
   return true;
 }
 
@@ -189,7 +244,7 @@ function updatePhotoImportRowState(id, userInitiated = false) {
   const item = photoImportItems.find(function(row) { return Number(row.id) === Number(id); });
   if (!item) return;
   if (userInitiated && action === 'skip') {
-    if (removePhotoImportItem(id)) toast('已跳过，照片已从当前导入列表移除');
+    if (removePhotoImportItem(id)) renderPhotoImportSummary();
     return;
   }
 
@@ -227,6 +282,7 @@ $('#analyzePhotoImport').addEventListener('click', async function() {
     toast('所选文件总大小不能超过 256MB');
     return;
   }
+  if ($('#photoImportBody [data-pick]:enabled') && !await showConfirmDialog('重新分析会替换当前列表及未提交的填写内容。',{title:'重新分析',confirmText:'继续'})) return;
   const button = $('#analyzePhotoImport');
   button.disabled = true;
   $('#photoImportProgress').classList.remove('hidden');
@@ -255,6 +311,7 @@ $('#analyzePhotoImport').addEventListener('click', async function() {
   } finally {
     button.disabled = false;
     $('#photoImportProgress').classList.add('hidden');
+    if (photoImportSessionID) $('#photoImportPreview').classList.remove('hidden');
   }
 });
 
@@ -320,6 +377,7 @@ $('#commitPhotoImport').addEventListener('click', async function() {
     skippedIDs.forEach(function(id) {
       removePhotoImportItem(id);
     });
+    renderPhotoImportSummary();
     toast(skippedIDs.length
       ? '没有选择需要导入的照片，已跳过的照片已从列表移除'
       : '当前没有待导入的照片');
@@ -331,6 +389,8 @@ $('#commitPhotoImport').addEventListener('click', async function() {
       : !item.class_name ? 'class' : '';
     if (missing) {
       const field = $(importSelector('data-import-' + missing, item.id));
+      importFilter = 'all';
+      renderPhotoImportSummary();
       field?.focus();
       toast({no: '请填写学号', name: '请填写姓名', class: '请选择班级'}[missing]);
       return;
@@ -339,6 +399,7 @@ $('#commitPhotoImport').addEventListener('click', async function() {
 
   const button = $('#commitPhotoImport');
   button.disabled = true;
+  $('#photoImportCard').inert = true;
   try {
     const result = await api('/api/photo-import/' + photoImportSessionID + '/commit', {
       method: 'POST',
@@ -352,7 +413,15 @@ $('#commitPhotoImport').addEventListener('click', async function() {
         removePhotoImportItem(row.id);
         return;
       }
+      const card = $(importSelector('data-import-row', row.id));
+      if (card && row.status === 'failed') card.querySelector('.import-info').textContent = row.message || '导入失败';
       if (row.status === 'imported') {
+        if (card) {
+          card.dataset.state = 'done';
+          card.querySelector('.import-info').textContent = '已导入';
+          card.querySelector('[data-pick]').checked = false;
+          card.querySelectorAll('input,select').forEach(el => el.disabled = true);
+        }
         const item = photoImportItems.find(function(current) {
           return Number(current.id) === Number(row.id);
         });
@@ -370,6 +439,7 @@ $('#commitPhotoImport').addEventListener('click', async function() {
   } catch (e) {
     toast(e.message);
   } finally {
-    button.disabled = false;
+    $('#photoImportCard').inert = false;
+    refreshCards();
   }
 });
