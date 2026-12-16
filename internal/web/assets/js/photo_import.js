@@ -234,6 +234,7 @@ $('#analyzePhotoImport').addEventListener('click', async function() {
   try {
     await loadClasses();
     const fd = new FormData();
+    if (!$('#usePhotoNames').checked) fd.append('identity_mode', 'manual');
     if ($('#keepImport').checked) fd.append('keep_original', '1');
     if (zipFiles.length === 1) {
       fd.append('file', zipFiles[0], zipFiles[0].name);
@@ -246,7 +247,9 @@ $('#analyzePhotoImport').addEventListener('click', async function() {
     fd.append('angle', defaultAngle);
     const data = await api('/api/photo-import/analyze', {method: 'POST', body: fd});
     renderPhotoImportPreview(data);
-    toast('照片分析完成，请检查后确认导入');
+    const firstBlank = $('#photoImportBody [data-import-no]:enabled');
+    if (firstBlank && !firstBlank.value) firstBlank.focus();
+    toast('照片分析完成，请核对学号、姓名和班级后确认导入');
   } catch (e) {
     toast(e.message);
   } finally {
@@ -322,15 +325,16 @@ $('#commitPhotoImport').addEventListener('click', async function() {
       : '当前没有待导入的照片');
     return;
   }
-  if (selected.some(function(item) { return !item.class_name; })) {
-    toast('所有要导入的照片都必须选择班级');
-    return;
-  }
-  if (selected.some(function(item) {
-    return item.action === 'new' && (!item.student_no.trim() || !item.name.trim());
-  })) {
-    toast('新建学生必须填写学号和姓名');
-    return;
+  for (const item of selected) {
+    const missing = item.action === 'new' && !item.student_no.trim() ? 'no'
+      : item.action === 'new' && !item.name.trim() ? 'name'
+      : !item.class_name ? 'class' : '';
+    if (missing) {
+      const field = $(importSelector('data-import-' + missing, item.id));
+      field?.focus();
+      toast({no: '请填写学号', name: '请填写姓名', class: '请选择班级'}[missing]);
+      return;
+    }
   }
 
   const button = $('#commitPhotoImport');

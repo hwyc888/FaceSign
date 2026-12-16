@@ -56,7 +56,7 @@ func (q *qrSession) configure(now time.Time) bool {
 		return v
 	}
 	q.start, q.late, q.end = parse(q.Start), parse(q.Late), parse(q.End)
-	return q.Class != "" && !q.start.IsZero() && q.start.Before(q.late) && !q.late.After(q.end) && now.Before(q.end) && q.Interval >= 10 && q.Interval <= 300
+	return q.Class != "" && !q.start.IsZero() && q.start.Before(q.late) && !q.late.After(q.end) && now.Before(q.end) && q.Interval >= 10
 }
 func (q *qrSession) active(now time.Time) bool { return !now.Before(q.start) && now.Before(q.end) }
 func (q *qrSession) rotate(now time.Time) error {
@@ -70,9 +70,10 @@ func (q *qrSession) rotate(now time.Time) error {
 	}
 	q.png = base64.StdEncoding.EncodeToString(png)
 	q.code = token
-	q.expires = now.Add(time.Duration(q.Interval) * time.Second)
-	if q.expires.After(q.end) {
-		q.expires = q.end
+	// Compare seconds before converting to nanoseconds to avoid duration overflow.
+	q.expires = q.end
+	if int64(q.Interval) <= int64(q.end.Sub(now)/time.Second) {
+		q.expires = now.Add(time.Duration(q.Interval) * time.Second)
 	}
 	return nil
 }
@@ -107,7 +108,7 @@ func (s *Server) qrControl(w http.ResponseWriter, r *http.Request) {
 		}
 		q := &qrSession{qrConfig: req.Config, owner: user.ID, origin: u.String(), login: sessionTokenHash(requestSessionToken(r)), tickets: map[string]time.Time{}, done: map[int64]bool{}}
 		if !q.configure(now) {
-			writeError(w, 400, errors.New("检查班级、日期和时间顺序，换码间隔须为 10–300 秒"))
+			writeError(w, 400, errors.New("检查班级、日期和时间顺序，换码间隔至少为 10 秒"))
 			return
 		}
 		if !q.Live {

@@ -351,7 +351,9 @@ func (s *Server) photoImportAnalyze(w http.ResponseWriter, r *http.Request) {
 			QualityNote: note,
 			Feature:     append([]float32(nil), detected.Feature...),
 		}
-		item.StudentNo, item.Name = photoImportIdentity(displayName)
+		if r.PostFormValue("identity_mode") != "manual" {
+			item.StudentNo, item.Name = photoImportIdentity(displayName)
+		}
 		item.ClassName = photoImportClassForSource(source.Name, defaultClassName, classNames)
 		item.Thumbnail = makeFaceThumbnail(img, detected.Rectangle)
 		if !ok {

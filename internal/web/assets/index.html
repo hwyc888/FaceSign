@@ -124,8 +124,8 @@
             <div class="qr-times"><label>开始<input type="time" name="start" required></label><label>迟到<input type="time" name="late" required></label><label>截止<input type="time" name="end" required></label></div>
             <div id="qrTimeline"></div><small id="qrDuration"></small>
             <strong>二维码刷新间隔</strong><div class="view-switch" id="qrChoices"><button type="button" data-period="15">15 秒</button><button type="button" data-period="30" aria-pressed="true">30 秒</button><button type="button" data-period="60">60 秒</button><button type="button" data-period="0">自定义</button></div>
-            <input type="number" name="interval" min="10" max="300" value="30" required hidden aria-label="自定义刷新秒数">
-            <small>换码后旧码失效，已扫码者有 60 秒完成核验，不超过截止时间。</small>
+            <input type="number" name="interval" min="10" step="1" value="30" required hidden aria-label="自定义刷新间隔（秒，至少 10 秒）">
+            <small>间隔单位为秒，至少 10 秒。超过剩余签到时长时，当前码在截止时失效。已扫码者须在 60 秒内完成核验，且不得超过截止时间。</small>
             <label class="qr-live"><input type="checkbox" name="live" checked> 扫码后进行活体检测</label>
             <footer><button type="reset">取消</button><button class="primary" id="qrStart">保存并开始</button></footer>
           </form>
@@ -344,7 +344,8 @@
             <div>
               <h2>批量照片导入</h2>
               <label class="retain-photo" data-admin-only><input type="checkbox" id="keepImport"> 已获授权，保存本批原照（仅管理员可查看）</label>
-              <p class="muted compact">可直接多选 JPG、PNG 等图片，也可上传一个 ZIP 照片包。系统先做人脸质量检查、重复比对和预览，确认后才写入数据库。建议文件名使用“学号_姓名.jpg”。</p>
+              <p class="muted compact">可直接多选图片或上传 ZIP，照片无需改名。上传并分析后，对照人脸缩略图填写学号、姓名和班级，确认后才入库。</p>
+              <label class="retain-photo"><input id="usePhotoNames" type="checkbox"> 从文件名自动填写学号和姓名（例如 2026001_张三.jpg）</label>
             </div>
             <span class="mode-pill">支持六种人脸角度</span>
           </div>

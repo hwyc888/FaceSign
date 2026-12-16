@@ -17,6 +17,16 @@ func TestQRWindow(t *testing.T) {
 	if !q.configure(now) || q.active(now.Add(-1)) || !q.active(now) || q.active(q.end) {
 		t.Fatal("invalid time boundaries")
 	}
+	for _, seconds := range []int{301, 900, 3600, int(^uint(0) >> 1)} {
+		q.Interval = seconds
+		if !q.configure(now) || q.rotate(now) != nil {
+			t.Fatalf("rejected interval %d", seconds)
+		}
+		want := now.Add(time.Duration(min(seconds, 1800)) * time.Second)
+		if !q.expires.Equal(want) {
+			t.Fatalf("interval %d: expiry %v, want %v", seconds, q.expires, want)
+		}
+	}
 	q.Interval = 0
 	if q.configure(now) {
 		t.Fatal("accepted zero interval")
