@@ -10,6 +10,7 @@ async function loadStudents() {
     if (!classesCache.length) await loadClasses();
     const items = await api('/api/students');
     studentsCache = items;
+    if (samplesStudent) updateCaptureHeader(items.find(item => Number(item.id) === Number(samplesStudent.id)));
     const expanded = $('#studentsBody .student-toggle[aria-expanded="true"]')?.dataset.student;
     $('#studentsBody').innerHTML = items.map(s => `
       <tr class="student-row">
@@ -78,6 +79,7 @@ async function loadStudents() {
             body: JSON.stringify({seat_no: seatNo})
           });
           if (student) student.seat_no = seatNo;
+          if (student && Number(samplesStudent?.id) === studentID) updateCaptureHeader(student);
           input.value = seatNo > 0 ? String(seatNo) : '';
           input.closest('tr').querySelector('.seat-summary').textContent = seatNo ? seatNo + ' 号座位' : '未编排';
           toast(seatNo > 0 ? ('座位号已设为 ' + seatNo) : '座位号已清空');
@@ -248,7 +250,17 @@ async function startSupplementAngle(angle) {
   $('#enrollmentWorkbench').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
+function updateCaptureHeader(student) {
+  $('#captureStudentTitle').textContent = student?.name || '人脸采集工作台';
+  $('#captureStudentInfo').textContent = student ? `学号 ${student.student_no} · ${student.seat_no ? student.seat_no + ' 号座位' : '未编排'}` : '';
+  const edit = $('#captureEditStudent');
+  edit.hidden = !student || !hasPermission('can_edit_students');
+  edit.onclick = student ? () => openStudentEdit(Number(student.id)) : null;
+  $$('#studentsBody .student-toggle').forEach(toggle => toggle.closest('tr').classList.toggle('chosen', Number(toggle.dataset.student) === Number(student?.id)));
+}
+
 function renderSamplePanelEmpty() {
+  updateCaptureHeader(null);
   samplesStudent = null;
   $('#samplePanelTitle').textContent = '人脸样本';
   $('#samplePanelMeta').textContent = '从学生列表选择学生，查看或补充样本。';
@@ -264,11 +276,14 @@ async function openSamplesPanel(studentID, options = {}) {
   const student = studentsCache.find(s => Number(s.id) === Number(studentID)) ||
     (duplicateStudent && Number(duplicateStudent.id) === Number(studentID) ? duplicateStudent : null);
   if (!student) {
+    if (options.reloaded) { toast('未找到该学生，请刷新名单'); return; }
     await loadStudents();
-    return openSamplesPanel(studentID, options);
+    return openSamplesPanel(studentID, {...options, reloaded:true});
   }
 
+  if (supplementStudent && Number(supplementStudent.id) !== Number(student.id)) cancelSupplementMode();
   samplesStudent = student;
+  updateCaptureHeader(student);
   $('#samplesList').replaceChildren();
   $('#sampleCount').textContent = '…';
   $('#sampleChecklist').replaceChildren();

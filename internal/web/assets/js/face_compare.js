@@ -26,6 +26,9 @@ function setFaceComparePhoto(blob) {
   $('#faceCompareRun').disabled = !faceCompareBlob;
   $('#faceCompareFile').value = '';
   $('#chooseComparePhoto').textContent = blob ? '更换照片' : '选择照片';
+  $('#compareOrigin').textContent = blob?.name ? '本次上传' : '现场拍摄';
+  $('#compareProfile').hidden = true;
+  $('#compareProfile').onclick = null;
   $('#compareFileName').textContent = blob ? (blob.name || '摄像头拍照') : '尚未选择照片';
   $('#compareFileInfo').textContent = blob ? `${(blob.size / 1024 / 1024).toFixed(2)} MB · 等待比对` : '请上传或拍摄单人照片';
   $('#faceCompareRun').textContent = '开始人脸库比对';
@@ -291,6 +294,12 @@ function renderFaceCompareResult(result) {
     };
     reference.src = url;
   } else if (result.matched) hint.textContent = '未提供样本编号，请检查服务端版本。';
+  const profile = $('#compareProfile');
+  profile.hidden = !best?.student?.id || !result.matched;
+  profile.onclick = profile.hidden ? null : async () => {
+    await showPage('students');
+    if ($('#page-students').classList.contains('active')) await openSamplesPanel(Number(best.student.id));
+  };
   const bestMatch = $('#faceCompareBestMatch');
   if (!best) {
     bestMatch.innerHTML = '<p class="muted">当前人脸库暂无可用于比对的样本。</p>';

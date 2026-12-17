@@ -240,7 +240,10 @@
   #appShell .student-directory .student-actions{display:flex;flex-wrap:wrap;gap:6px}
   #appShell .student-actions button{font-size:12px;padding:5px 8px}
   #classSeatEditor:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,32%);gap:12px 20px;align-content:start;margin:12px 0 0;padding:0;border:none;background:none}
-  #classSeatEditor>.card-head,#seatConfig{grid-column:1/-1}
+  #classSeatEditor>.card-head,#seatEditorSettingsForm{grid-column:1/-1}
+  #seatEditorSettingsForm{background:white;border:1px solid var(--line);border-radius:12px;margin:0;padding:16px;gap:12px;grid-template-columns:minmax(150px,1fr) repeat(2,minmax(75px,.28fr)) repeat(2,minmax(125px,.52fr)) auto}
+  #seatEditorSettingsForm input{width:100%;min-width:0;height:42px}
+  #seatEditorSettingsForm button{min-height:42px}
   #classSeatEditor>.card-head{margin:0}
   #classSeatEditor>.card-head p,#page-seating>.card>p,#page-seating>.card>.card-head p{display:none}
   #classSeatEditor .seat-editor-bulk-panel{grid-column:2;grid-row:3/7;margin:0;padding:16px;align-self:start;min-width:0;background:white;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px}
@@ -279,17 +282,50 @@
 #appShell :is(.roll-mode,#seatEditorBoard) :is(.seat-row-label,.seat-row-end){display:block;text-align:center;font-size:12px;color:var(--muted);padding:0}
 #appShell .roll-mode #checkinSeatBoard .seat-row-cells,#appShell #seatEditorBoard .seat-editor-row-cells{display:grid;width:100%;min-width:max-content;grid-template-columns:repeat(var(--seat-columns),minmax(66px,1fr));gap:6px}
 #appShell .roll-mode #checkinSeatBoard .seat-cell,#appShell #seatEditorBoard .seat-editor-cell{height:54px;min-height:54px;position:relative;overflow:visible;margin-top:6px;padding:4px 6px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:1px;box-shadow:0 -6px 0 -2px #b8cce3}
-#appShell .roll-mode #checkinSeatBoard .signed{background:white;box-shadow:0 -6px 0 -2px #7cc7b0}
-#appShell .roll-mode #checkinSeatBoard .seat-cell::before{content:attr(data-number);text-align:left;font:12px monospace}
+#checkinSeatBoard .signed,#checkinSeatSummary .signed{--seat-fill:#11815B;--seat-edge:#096948}
+#checkinSeatBoard .late,#checkinSeatSummary .late{--seat-fill:#B45B08;--seat-edge:#913E06}
+#checkinSeatBoard .waiting,#checkinSeatSummary .waiting{--seat-fill:#2664DA;--seat-edge:#184CAA}
+#checkinSeatBoard .absent,#checkinSeatSummary .absent{--seat-fill:#C63D45;--seat-edge:#A52B36}
+#checkinSeatBoard .empty{--seat-fill:#E0E6F0;--seat-edge:#CCD6E5;--seat-ink:#52637C}
+#appShell #checkinSeatBoard .seat-cell[data-seat-status]{background:var(--seat-fill);border:1px solid var(--seat-edge);color:var(--seat-ink,white)}
+#appShell .roll-mode #checkinSeatBoard .seat-cell[data-seat-status]{box-shadow:0 -6px 0 -2px var(--seat-edge)}
+#appShell #checkinSeatBoard .seat-cell[data-seat-status] strong{color:inherit}
+#checkinSeatSummary button span::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--seat-fill)}
+#appShell .roll-mode #checkinSeatBoard .seat-cell[data-seat-status]::after{color:inherit}
+#appShell #checkinSeatBoard .seat-cell[data-seat-status] strong{color:inherit}
+#appShell #checkinSeatBoard .seat-cell[data-seat-status]:hover{filter:brightness(.93)}
+#appShell .roll-mode #checkinSeatBoard .seat-cell.focused{outline:3px solid #15253E;outline-offset:2px}
+#appShell .roll-mode #checkinSeatBoard .signed::before{content:attr(data-number) '  ✓'}
+#appShell .roll-mode #checkinSeatBoard .late::before{content:attr(data-number) '  迟到'}
+#appShell .roll-mode #checkinSeatBoard .waiting::before{content:attr(data-number) '  待签'}
+#appShell .roll-mode #checkinSeatBoard .absent::before{content:attr(data-number) '  未签'}
+#appShell .roll-mode #checkinSeatBoard .seat-cell::before{text-align:left;font:12px monospace}
+#appShell .roll-mode #checkinSeatBoard .seat-cell.empty::before{content:attr(data-number)}
 #appShell .roll-mode #checkinSeatBoard .seat-cell::after{content:attr(data-roll-name);display:block;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:600;font-size:14px;color:var(--ink)}
 #appShell .roll-mode #checkinSeatBoard .empty::after{content:'空位';color:#8a99ae}
 #appShell .roll-mode #checkinSeatBoard .seat-cell strong{display:none}
-#appShell .roll-mode #checkinSeatBoard .focused{background:var(--blue);color:white}
-#appShell .roll-mode #checkinSeatBoard .focused::after{color:white}
+#recognitionData>h2{margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:18px}
+#recognitionData h3{margin:0 0 6px;font-size:16px}
+#recognitionData .attendance-snapshot-cache-card{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+#recognitionData .card-head{align-items:center}
+#captureStudentInfo{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+#captureStudentTitle{overflow-wrap:anywhere}
+#captureEditStudent{margin-left:auto}
+#captureEditStudent:not([hidden])+.retain-photo{margin-left:0}
+#captureStudentInfo:empty{display:none}
+#appShell #sampleStudentCard:not(.hidden){padding:4px 10px}
+#sampleStudentCard>div{display:none!important}
+.photo-origin{position:absolute;left:14px;top:14px;background:#101b30de;color:white;font-size:13px;border-radius:6px;padding:6px 12px;font-weight:500}
+.reference-photo img[hidden]~.photo-origin{display:none}
+#appShell #compareProfile{padding:5px 0;color:var(--blue);background:none;border:0;font-size:14px}
+#faceCompareDecision.face-compare-positive{color:#11815b}
+#faceCompareDecision.face-compare-negative{color:#b43838}
+@media(max-width:1120px){#seatEditorSettingsForm{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#seatEditorSettingsForm{grid-template-columns:repeat(2,minmax(0,1fr))}#seatEditorSettingsForm input{min-width:0;width:100%}.photo-origin{font-size:11px;top:5px;left:5px;padding:4px 6px}}
 #appShell .roll-mode #checkinSeatBoard .checkin-stage{flex:none;width:45%;text-align:center;margin:5px auto}
 #appShell #seatEditorBoard .seat-editor-cell span:not(.seat-no){display:none}
 #appShell #seatEditorBoard .seat-editor-cell strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
-#seatConfig summary,.sample-history summary{cursor:pointer;color:var(--blue);font-size:14px}
+.sample-history summary{cursor:pointer;color:var(--blue);font-size:14px}
 #seatSearch{width:100%}
 #appShell .sample-history summary{display:block}
 #appShell #sampleChecklist .angle-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border-radius:9px}

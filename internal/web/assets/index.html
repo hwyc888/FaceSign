@@ -254,9 +254,11 @@
         <div class="card enrollment-card" id="enrollmentWorkbench">
           <div class="card-head">
             <div>
-              <h2>人脸采集工作台</h2>
+              <h2 id="captureStudentTitle">人脸采集工作台</h2>
+              <span id="captureStudentInfo"></span>
               <p class="muted compact">拍照后自动查重，可为同一学生补充多角度样本。</p>
             </div>
+            <button type="button" id="captureEditStudent" hidden>编辑资料</button>
             <label class="retain-photo" data-admin-only><input type="checkbox" id="keepCapture"> 已获授权，保存录入原照</label>
             <div class="mode-pill" id="enrollMode">首次录入</div>
           </div>
@@ -463,6 +465,7 @@
             </label>
             <div class="face-compare-preview-wrap hidden" id="faceComparePreviewWrap">
               <img id="faceComparePreview" alt="待比对的人脸照片">
+              <span class="photo-origin" id="compareOrigin">本次上传</span>
               <button type="button" id="faceCompareRemove" class="small">移除照片</button>
             </div>
             <strong id="compareFileName">尚未选择照片</strong>
@@ -478,9 +481,10 @@
             <button id="faceCompareRun" class="primary" type="button" disabled>开始人脸库比对</button>
           </div>
           <div class="compare-reference"><h3>最相似的学生</h3>
-                <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><span id="referenceHint">等待比对结果</span></div>
+                <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><b class="photo-origin">库内样本</b><span id="referenceHint">等待比对结果</span></div>
             <div id="faceCompareBestMatch">姓名：—　学号：—</div>
             <p id="faceCompareMeta">班级：—</p>
+            <button type="button" id="compareProfile" hidden>查看学生档案 ↗</button>
           </div>
           </div>
           <aside class="compare-notice">
@@ -503,7 +507,7 @@
               <select id="seatArrangementClass"><option value="">请选择班级</option></select>
             </label>
           </div>
-          <p class="muted compact">批量编排时，只会重新安排你勾选的学生；未勾选学生原有座位不会改变。班级排数、每排人数及考勤时间仍在“设置 → 班级编排”中管理。</p>
+          <p class="muted compact">批量编排时，只会重新安排你勾选的学生；未勾选学生原有座位不会改变。管理员可在下方直接修改班级设置。</p>
         </div>
           <div class="class-seat-editor hidden" id="classSeatEditor">
             <div class="card-head">
@@ -514,7 +518,6 @@
               <button id="closeSeatEditor" type="button">关闭编排</button>
             </div>
 
-            <details id="seatConfig" data-admin-only><summary>班级设置</summary>
             <form id="seatEditorSettingsForm" class="seat-editor-settings" data-admin-only>
               <label>班级名称<input id="seatEditorName" maxlength="40" required></label>
               <label>排数<input id="seatEditorRows" type="number" min="1" max="20" required></label>
@@ -524,7 +527,6 @@
               <button class="primary" type="submit">保存班级设置</button>
             </form>
 
-            </details>
             <div class="seat-editor-toolbar">
               <button id="seatEditorClearSeat" type="button" disabled>清空所选学生座位</button>
               <span id="seatEditorSelection">尚未选择学生</span>
@@ -663,10 +665,11 @@
           <p class="muted camera-settings-help">可单独决定每个实时参数是否显示；关闭总开关时全部隐藏，但不影响视频和人脸识别。摄像头画面支持鼠标双击全屏，再双击恢复。</p>
         </div>
 
-        <div class="card settings-secondary-card">
+        <section class="card settings-secondary-card" id="recognitionData">
+          <h2>识别数据管理</h2>
           <div class="card-head">
             <div>
-              <h2>识别累计统计</h2>
+              <h3>识别累计统计</h3>
               <p class="muted compact">从上次清零开始持续累计；已验证按学生去重，未录入按人体 Track 去重，刷新页面和重启程序后仍保留。</p>
             </div>
             <button id="clearRecognitionStats" class="danger" type="button" data-admin-only>清零统计</button>
@@ -684,13 +687,11 @@
             </div>
           </div>
           <p class="muted camera-settings-help">“清零统计”只清除这两个累计数字，不会删除考勤记录、学生资料或人脸样本。</p>
-        </div>
-
-        <div class="card settings-secondary-card attendance-snapshot-cache-card" data-admin-only>
+        <div class="attendance-snapshot-cache-card" data-admin-only>
           <div class="card-head">
             <div>
-              <h2>识别截图缓存</h2>
-              <p class="muted compact">每条成功签到记录最多保存一张现场截图，存放在 FaceSign 本机数据目录。</p>
+              <h3>识别截图缓存</h3>
+              <p class="muted compact">现场识别截图保存在 FaceSign 本机数据目录，可在考勤记录中查看。</p>
             </div>
             <span class="mode-pill" id="attendanceSnapshotCacheState">正在读取...</span>
           </div>
@@ -703,6 +704,8 @@
             <button id="clearAttendanceSnapshotCache" class="danger" type="button">清理截图缓存</button>
           </div>
         </div>
+
+        </section>
 
         <div class="card camera-settings-card settings-secondary-card">
           <div class="card-head">
