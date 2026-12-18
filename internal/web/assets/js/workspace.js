@@ -107,8 +107,9 @@ window.faceSignUI = (() => {
   searchTable('#studentsBody', '搜索学生姓名或学号', '#page-students > .table-card:last-child .table-wrap');
   const studentCard = $('#studentsBody').closest('.card');
   studentCard.classList.add('student-directory');
-  studentCard.querySelector('.card-head').append(button('批量导入', () => $('#photoImportCard').scrollIntoView({block:'start'})));
-  studentCard.querySelector('.card-head button:last-child').className = 'import-link';
+  const importLink = button('批量导入照片 / ZIP', () => $('#photoImportCard').scrollIntoView({block:'start'}));
+  importLink.className = 'import-link';
+  studentCard.append(importLink);
   studentCard.addEventListener('click', e => {
     if (!e.target.closest('[data-faces]')) return;
     $$('#studentsBody tr').forEach(row => row.classList.toggle('chosen', row === e.target.closest('tr')));

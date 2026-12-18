@@ -452,8 +452,7 @@
           <header class="compare-header">
             <h2>照片比对</h2><span>单人照片 · JPG / PNG，最大 8 MB</span>
             <input id="faceCompareFile" type="file" accept="image/jpeg,image/png" hidden>
-            <button id="chooseComparePhoto" type="button">选择照片</button>
-            <button id="faceCompareOpenCamera" type="button">摄像头拍照</button>
+
           </header>
           <div class="compare-columns">
           <div class="compare-source">
@@ -469,6 +468,10 @@
               <button type="button" id="faceCompareRemove" class="small">移除照片</button>
             </div>
             <strong id="compareFileName">尚未选择照片</strong>
+            <div class="compare-photo-actions">
+              <button id="faceCompareOpenCamera" type="button">摄像头拍照</button>
+              <button id="chooseComparePhoto" type="button">选择照片</button>
+            </div>
             <p id="compareFileInfo">请上传或拍摄单人照片</p>
           </div>
           <div id="faceCompareResult" aria-live="polite">
@@ -483,8 +486,10 @@
           <div class="compare-reference"><h3>最相似的学生</h3>
                 <div class="reference-photo"><img id="referenceImage" hidden alt="本次命中的人脸样本"><b class="photo-origin">库内样本</b><span id="referenceHint">等待比对结果</span></div>
             <div id="faceCompareBestMatch">姓名：—　学号：—</div>
-            <p id="faceCompareMeta">班级：—</p>
-            <button type="button" id="compareProfile" hidden>查看学生档案 ↗</button>
+            <div class="compare-profile-row">
+              <p id="faceCompareMeta">班级：—</p>
+              <button type="button" id="compareProfile" hidden>查看学生档案 ↗</button>
+            </div>
           </div>
           </div>
           <aside class="compare-notice">

@@ -29,8 +29,10 @@ function setFaceComparePhoto(blob) {
   $('#compareOrigin').textContent = blob?.name ? '本次上传' : '现场拍摄';
   $('#compareProfile').hidden = true;
   $('#compareProfile').onclick = null;
-  $('#compareFileName').textContent = blob ? (blob.name || '摄像头拍照') : '尚未选择照片';
-  $('#compareFileInfo').textContent = blob ? `${(blob.size / 1024 / 1024).toFixed(2)} MB · 等待比对` : '请上传或拍摄单人照片';
+  const fileLabel = $('#compareFileName');
+  fileLabel.textContent = blob ? `${blob.name || '摄像头拍照'}　·　${(blob.size / 1024 / 1024).toFixed(2)} MB` : '尚未选择照片';
+  fileLabel.title = fileLabel.textContent;
+  $('#compareFileInfo').textContent = blob ? '等待比对' : '请上传或拍摄单人照片';
   $('#faceCompareRun').textContent = '开始人脸库比对';
   $('#faceCompareBestScore').textContent = '—';
   $('#faceCompareDecision').textContent = blob ? '等待开始比对' : '等待上传照片';
@@ -307,8 +309,8 @@ function renderFaceCompareResult(result) {
     bestMatch.textContent = `${best.student.name}　·　${best.student.student_no}`;
   }
 
-  $('#faceCompareMeta').title = '人脸库学生：' + Number(result.library_students || 0) + ' 人';
-  $('#faceCompareMeta').textContent = best ? `${best.student.class_name || '未分班'}　/　${best.student.seat_no ? best.student.seat_no + ' 号座位' : '未编排'}　·　${Number(best.sample_count || 0)} 个样本` : '暂无可比对样本';
+  $('#faceCompareMeta').title = `人脸库学生：${Number(result.library_students || 0)} 人 · 该学生样本：${Number(best?.sample_count || 0)} 个`;
+  $('#faceCompareMeta').textContent = best ? `${best.student.class_name || '未分班'} / ${best.student.seat_no ? String(best.student.seat_no).padStart(2,'0') + ' 号座位' : '未编排'}` : '暂无可比对样本';
 }
 
 $('#faceCompareOpenCamera').addEventListener('click', () => openFaceCompareCamera());

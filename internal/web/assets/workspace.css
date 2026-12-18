@@ -125,11 +125,17 @@
 .compare-header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding:16px 0;color:var(--muted)}
 .compare-header h2{margin:0 8px 0 0}
 .compare-header span{margin-right:auto}
-.compare-header button{min-width:120px;height:40px}
+.compare-header{min-height:72px}
+.compare-photo-actions,.compare-profile-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.compare-photo-actions button{flex:1;max-width:150px;min-height:40px}
+.compare-profile-row #faceCompareMeta{margin:0;white-space:normal;overflow-wrap:anywhere}
+#compareFileName,#faceCompareBestMatch{text-align:center;line-height:1.6}
+#compareProfile{white-space:nowrap}
+@media(max-width:560px){.compare-photo-actions{display:grid;gap:6px;grid-template-columns:1fr}.compare-photo-actions button{max-width:none;padding:6px;font-size:13px}}
 .compare-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.79fr) minmax(0,1fr);gap:clamp(20px,3.6vw,53px);padding:26px 18px 34px}
 .compare-columns>div{min-width:0}
 .compare-columns h3{font-size:17px;margin:0 0 18px}
-#appShell .compare-source .face-compare-upload,.compare-source #faceComparePreviewWrap,.compare-reference .reference-photo{margin:0 0 18px;width:100%;aspect-ratio:36/35;min-height:0;box-sizing:border-box;border-radius:9px;background:var(--wash)}
+#appShell .compare-source .face-compare-upload,.compare-source #faceComparePreviewWrap,.compare-reference .reference-photo{margin:0 0 5px;width:100%;aspect-ratio:36/35;min-height:0;box-sizing:border-box;border-radius:9px;background:var(--wash)}
 .compare-reference .reference-photo:has(img[hidden]){border:1px dashed #cbd5e3}
 #compareFileName,#faceCompareBestMatch,.compare-columns p{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #faceCompareBestMatch{font-weight:600}
@@ -219,9 +225,11 @@
   .roll-mode .checkin-dashboard{grid-template-columns:minmax(0,1fr) minmax(366px,32%)}
   .roll-mode .checkin-right-card{grid-column:1;grid-row:1}
   .roll-mode .checkin-main-column{grid-column:2;grid-row:1;grid-template-rows:auto 1fr}
-  #page-students.active:has(#enrollmentWorkbench:not(.hidden)){display:grid;grid-template-columns:minmax(350px,31%) minmax(0,1fr);gap:20px;align-items:start}
-  #page-students .student-directory{grid-column:1;grid-row:1;margin:0;padding:18px}
-  #page-students #enrollmentWorkbench{grid-column:2;grid-row:1;padding:22px}
+  #page-students.active:has(#enrollmentWorkbench:not(.hidden)){display:grid;grid-template-columns:minmax(0,808fr) minmax(340px,368fr);gap:28px 18px;align-items:stretch}
+  #page-students .student-directory{grid-column:2;grid-row:1;margin:0;padding:18px;display:flex;flex-direction:column;min-height:0}
+  #page-students #enrollmentWorkbench{grid-column:1;grid-row:1;padding:22px;min-height:min(772px,calc(100vh - 128px))}
+  #page-students .student-directory .import-link{order:3;margin-top:12px;width:100%;min-height:40px}
+  #page-students.active:has(#enrollmentWorkbench:not(.hidden)) .student-directory .table-wrap{flex:1;contain:size;max-height:none;min-height:340px}
   #page-students #photoImportCard{grid-column:1/-1;margin:0}
   #page-students:has(#photoImportCard.hidden) .student-directory{grid-column:1/-1}
   #page-students .capture-workbench{grid-template-columns:minmax(0,1fr)}
