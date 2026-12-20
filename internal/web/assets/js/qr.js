@@ -106,10 +106,35 @@
   document.addEventListener('fullscreenchange',()=>text('#qrFull',document.fullscreenElement===$('#qrStage')?'退出全屏':'全屏投放'));
   const onClass=()=>{if(!desk.hidden&&!session?.open){select.value=top.value;defaults();}};
   top.addEventListener('change',onClass);
+  let cameraTransition = Promise.resolve();
+  let resumeCamera = false, resumeScan = false, restoring = false, transitionID = 0;
+  const inCheckin = () => $('#page-checkin').classList.contains('active') && !$('#appShell').classList.contains('hidden');
   window.qrMode=enabled=>{
+    if (enabled === !desk.hidden) return cameraTransition;
+    const id = ++transitionID;
     desk.hidden=!enabled;clearTimeout(timer);revision++;top.disabled=false;
-    if(!enabled)return;
-    stopAutoRecognition();stopCamera().catch(()=>{});
+    if (!enabled) {
+      if (!inCheckin()) { restoring = false; return cameraTransition; }
+      restoring = true;
+      cameraTransition = cameraTransition.then(async () => {
+        if (id !== transitionID || !desk.hidden || !inCheckin()) return;
+        if (resumeScan) await setAutoRecognitionEnabled(true);
+        else if (resumeCamera) await startCamera();
+        else await enterCheckinPageAutoStart();
+      }).catch(error => console.warn('restore check-in camera failed', error))
+        .finally(() => { if (id === transitionID) restoring = false; });
+      return cameraTransition;
+    }
+    if (!restoring) {
+      resumeCamera = cameraOpen;
+      resumeScan = $('#autoScan').checked;
+    }
+    stopAutoRecognition();
+    cameraTransition = cameraTransition.then(async () => {
+      // Finish any pending startup before releasing the device. Returning waits for release.
+      await checkinAutoStartPromise;
+      if (cameraOpen && inCheckin()) await stopCamera();
+    }).catch(error => console.warn('release check-in camera failed', error));
     $$('[data-view]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.view==='qr'));
     request('status');
   };

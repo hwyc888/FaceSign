@@ -82,7 +82,7 @@ function enterCheckinPageAutoStart() {
       // Refresh the saved value on every entry so another tab cannot leave this
       // page using a stale auto-start setting.
       await loadAppSettings(true);
-      if (!$('#page-checkin')?.classList.contains('active')) return;
+      if (!$('#page-checkin')?.classList.contains('active') || $('#qrDesk')?.hidden === false || $('#appShell')?.classList.contains('hidden')) return;
 
       if (appSettingsCache.auto_start_checkin) {
         await setAutoRecognitionEnabled(true);
