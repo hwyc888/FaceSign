@@ -38,6 +38,19 @@ function checkinContext(names = ['一班', '二班'], request = async url => ({
   return {context, elements, calls, renders, select: elements['#checkinSeatClass']};
 }
 
+test('roll-call seats display the latest check-in only for signed and late students', () => {
+  const {context} = checkinContext();
+  const student = {checked_at: '08:01:23', last_seen_at: '09:14:57'};
+  for (const state of ['signed', 'late']) {
+    assert.match(context.seatCheckinTime(student, state), />09:14:57<\/time>/);
+    assert.match(context.seatCheckinTime({checked_at: '08:01:23'}, state), />08:01:23<\/time>/);
+    assert.equal(context.seatCheckinTime({}, state), '');
+  }
+  for (const state of ['waiting', 'absent', 'empty']) {
+    assert.equal(context.seatCheckinTime(student, state), '');
+  }
+});
+
 const face = (id, className, extras = {}) => ({
   matched: true, student: {id, class_name: className}, ...extras
 });

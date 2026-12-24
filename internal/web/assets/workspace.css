@@ -296,7 +296,10 @@
 #checkinSeatBoard .absent,#checkinSeatSummary .absent{--seat-fill:#C63D45;--seat-edge:#A52B36}
 #checkinSeatBoard .empty{--seat-fill:#E0E6F0;--seat-edge:#CCD6E5;--seat-ink:#52637C}
 #appShell #checkinSeatBoard .seat-cell[data-seat-status]{background:var(--seat-fill);border:1px solid var(--seat-edge);color:var(--seat-ink,white)}
-#appShell .roll-mode #checkinSeatBoard .seat-cell[data-seat-status]{box-shadow:0 -6px 0 -2px var(--seat-edge)}
+#checkinSeatBoard .seat-checkin-time{display:none}
+#appShell .roll-mode #checkinSeatBoard .seat-row-cells{grid-template-columns:repeat(var(--seat-columns),minmax(76px,1fr))}
+#appShell .roll-mode #checkinSeatBoard .seat-cell[data-seat-status]{height:62px;box-shadow:0 -6px 0 -2px var(--seat-edge)}
+#appShell .roll-mode #checkinSeatBoard .seat-checkin-time{display:block;order:1;text-align:center;color:inherit;font:500 12px/16px Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 #appShell #checkinSeatBoard .seat-cell[data-seat-status] strong{color:inherit}
 #checkinSeatSummary button span::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--seat-fill)}
 #appShell .roll-mode #checkinSeatBoard .seat-cell[data-seat-status]::after{color:inherit}

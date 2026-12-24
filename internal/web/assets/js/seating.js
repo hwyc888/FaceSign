@@ -142,6 +142,12 @@ function attendanceStatusLabel(status, checkedAt, lastSeenAt, recognitionCount) 
   return label;
 }
 
+function seatCheckinTime(student, state) {
+  if (state !== 'signed' && state !== 'late') return '';
+  const time = student.last_seen_at || student.checked_at;
+  return time ? `<time class="seat-checkin-time" aria-label="最近签到 ${esc(time)}">${esc(time)}</time>` : '';
+}
+
 function renderCheckinSeatBoard(board) {
   window.faceSignUI?.setRoster(board);
   lastRenderedCheckinSeatClass = String(board.class?.name || '');
@@ -194,7 +200,7 @@ function renderCheckinSeatBoard(board) {
       const cellText = state === 'waiting' || state === 'absent'
         ? String(student.name || seatNo)
         : String(seatNo).padStart(2, '0');
-      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" data-number="${String(seatNo).padStart(2,'0')}" data-roll-seat="${seatNo}" data-roll-name="${esc(student.name || '')}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong></div>`);
+      cells.push(`<div class="seat-cell ${state}" data-seat-status="${state}" data-number="${String(seatNo).padStart(2,'0')}" data-roll-seat="${seatNo}" data-roll-name="${esc(student.name || '')}" title="${esc(detailText)}" aria-label="${esc(detailText)}"><strong>${esc(cellText)}</strong>${seatCheckinTime(student, state)}</div>`);
     }
     rowHTML.push(`<div class="seat-row">
       <div class="seat-row-label">第${row + 1}排</div>
