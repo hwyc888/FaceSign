@@ -17,7 +17,7 @@ func TestQRWindow(t *testing.T) {
 	if !q.configure(now) || q.active(now.Add(-1)) || !q.active(now) || q.active(q.end) {
 		t.Fatal("invalid time boundaries")
 	}
-	for _, seconds := range []int{301, 900, 3600, int(^uint(0) >> 1)} {
+	for _, seconds := range []int{1, 2, 3, 4, 5, 9, 10, 301, 900, 3600, int(^uint(0) >> 1)} {
 		q.Interval = seconds
 		if !q.configure(now) || q.rotate(now) != nil {
 			t.Fatalf("rejected interval %d", seconds)
@@ -27,9 +27,11 @@ func TestQRWindow(t *testing.T) {
 			t.Fatalf("interval %d: expiry %v, want %v", seconds, q.expires, want)
 		}
 	}
-	q.Interval = 0
-	if q.configure(now) {
-		t.Fatal("accepted zero interval")
+	for _, seconds := range []int{-1, 0} {
+		q.Interval = seconds
+		if q.configure(now) {
+			t.Fatalf("accepted invalid interval %d", seconds)
+		}
 	}
 	q.Interval = 30
 	q.Late = "10:00"

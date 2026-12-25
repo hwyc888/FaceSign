@@ -29,7 +29,7 @@
 #qrTimeline{height:6px;border-radius:6px;background:linear-gradient(to right,#3db89b var(--normal,0%),#f2b44e 0)}
 #qrDuration{margin-top:-12px}
 #qrDesk #qrDefaults,#qrHistory{color:var(--blue);border:0;padding:0;background:none}
-#qrChoices button{flex:1;min-width:0;padding:6px}
+#appShell #qrChoices button{flex:1;min-width:0;padding:6px 2px}
 .qr-live{display:flex;align-items:center;gap:10px}
 #qrSetup footer{margin-top:auto;padding-top:20px;border-top:1px solid var(--line)}
 #qrStart{flex:1}

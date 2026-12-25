@@ -56,7 +56,7 @@ func (q *qrSession) configure(now time.Time) bool {
 		return v
 	}
 	q.start, q.late, q.end = parse(q.Start), parse(q.Late), parse(q.End)
-	return q.Class != "" && !q.start.IsZero() && q.start.Before(q.late) && !q.late.After(q.end) && now.Before(q.end) && q.Interval >= 10
+	return q.Class != "" && !q.start.IsZero() && q.start.Before(q.late) && !q.late.After(q.end) && now.Before(q.end) && q.Interval > 0
 }
 func (q *qrSession) active(now time.Time) bool { return !now.Before(q.start) && now.Before(q.end) }
 func (q *qrSession) rotate(now time.Time) error {
@@ -108,7 +108,7 @@ func (s *Server) qrControl(w http.ResponseWriter, r *http.Request) {
 		}
 		q := &qrSession{qrConfig: req.Config, owner: user.ID, origin: u.String(), login: sessionTokenHash(requestSessionToken(r)), tickets: map[string]time.Time{}, done: map[int64]bool{}}
 		if !q.configure(now) {
-			writeError(w, 400, errors.New("检查班级、日期和时间顺序，换码间隔至少为 10 秒"))
+			writeError(w, 400, errors.New("检查班级、日期和时间顺序，换码间隔须为正整数秒"))
 			return
 		}
 		if !q.Live {
@@ -179,7 +179,7 @@ func (s *Server) qrControl(w http.ResponseWriter, r *http.Request) {
 	}
 	s.qr.sessions[user.ID] = q
 	q.prune(now)
-	writeJSON(w, 200, map[string]any{"open": true, "config": q.qrConfig, "running": q.active(now), "png": q.png, "seconds": max(0, int(q.expires.Sub(now).Seconds()+0.999)), "total": total, "pending": len(q.tickets) + q.verifying, "records": q.records})
+	writeJSON(w, 200, map[string]any{"open": true, "config": q.qrConfig, "running": q.active(now), "png": q.png, "seconds": max(0, int(q.expires.Sub(now).Seconds()+0.999)), "remaining_ms": max(0, q.expires.Sub(time.Now()).Milliseconds()), "total": total, "pending": len(q.tickets) + q.verifying, "records": q.records})
 }
 
 // The rotating code only grants a short, single-use camera upload ticket.

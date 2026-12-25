@@ -69,7 +69,10 @@
       if (generation!==revision) return;
       render(data);
       if (action==='start'||action==='end') loadCheckinSeatBoard();
-      if (data.open) timer=setTimeout(()=>request('status'),1000);
+      if (data.open) {
+        const delay = data.running ? Math.min(1000, Math.max(20, data.remaining_ms ?? 1000)) : 1000;
+        timer = setTimeout(() => request('status'), delay);
+      }
     } catch(error) {
       if (generation!==revision) return;
       if (action==='status') {
@@ -86,7 +89,7 @@
     const value=e.target.dataset.period;if(value===undefined)return;
     $$('[data-period]').forEach(el=>el.setAttribute('aria-pressed',el===e.target));
     fields.interval.hidden=value!=='0';
-    if(value!=='0') fields.interval.value=value; else fields.interval.focus();
+    if(value!=='0') fields.interval.value=value; else { fields.interval.focus(); fields.interval.select(); }
     preview();
   };
   form.oninput=preview;select.onchange=defaults;$('#qrDefaults').onclick=defaults;
